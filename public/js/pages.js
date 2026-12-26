@@ -23,6 +23,7 @@ const seg = (k, opts) =>
   `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
 const inSize = (p, s) =>
   !s || (s === 's' ? p.size < 1500 : s === 'm' ? p.size >= 1500 && p.size <= 6000 : p.size > 6000);
+const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function results() {
   let l = liveProps().filter(
     (p) =>
@@ -40,34 +41,31 @@ function results() {
   );
 }
 function map(l) {
-  const pts = [
-    ...Object.entries(REF).map(([n, c]) => ({ n, c, ref: 1 })),
-    ...l.map((p) => ({
-      n: ksh(all(p))
-        .replace(/,000$/, 'k')
-        .replace(/,(\d)00k$/, '.$1k'),
-      c: AREAS[p.area],
-      p,
-    })),
-  ].filter((x) => x.c);
-  const la = pts.map((x) => x.c[0]),
-    lo = pts.map((x) => x.c[1]),
-    a0 = Math.min(...la),
-    a1 = Math.max(...la),
-    o0 = Math.min(...lo),
-    o1 = Math.max(...lo);
-  return `<div class="maparea" role="group" aria-label="Spaces by area">${pts
-    .map((x) => {
-      const X = 10 + (78 * (x.c[1] - o0)) / (o1 - o0 || 1),
-        Y = 90 - (80 * (x.c[0] - a0)) / (a1 - a0 || 1),
-        st = `left:${X}%;top:${Y}%`;
-      return x.ref
-        ? `<span class="pin ref ${X > 70 ? 'l' : ''}" style="${st};translate:${X > 70 ? '-42%' : '42%'} 0">${x.n}</span>`
-        : `<a class="pin ${X > 62 ? 'l' : ''}" style="${st};translate:${X > 62 ? '-42%' : '42%'} 0" href="#space-${x.p.id}">${esc(x.p.area)}, ${esc(x.n)}</a>`;
+  const pts = [...Object.values(REF), ...l.map((p) => AREAS[p.area])],
+    la = pts.map((c) => c[0]),
+    lo = pts.map((c) => c[1]),
+    [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)],
+    at = (c) =>
+      `left:${9 + (82 * (c[1] - o0)) / (o1 - o0 || 1)}%;top:${92 - (84 * (c[0] - a0)) / (a1 - a0 || 1)}%`;
+  // Two spaces in one area share one pin.
+  const areas = [...new Set(l.map((p) => p.area))];
+  return `<div class="mapview"><div class="maparea" role="group" aria-label="Spaces by area">${Object.entries(
+    REF,
+  )
+    .map(([n, c]) => `<span class="ref" style="${at(c)}">${n}</span>`)
+    .join('')}${areas
+    .map((a, i) => {
+      const first = l.find((p) => p.area === a);
+      return `<a class="pin" style="${at(AREAS[a])}" href="#space-${first.id}" aria-label="${esc(title(first))}"><b>${i + 1}</b></a>`;
     })
+    .join('')}</div><ol class="maplist">${l
+    .map(
+      (p) =>
+        `<li><a href="#space-${p.id}"><b>${areas.indexOf(p.area) + 1}</b><span>${esc(title(p))}<small>${p.size.toLocaleString('en-KE')} sq ft</small></span><i>${ksh(all(p))}</i></a></li>`,
+    )
     .join(
       '',
-    )}</div><p class="mute" style="margin-top:12px">Positions show the area only. You get the exact address when your viewing is confirmed.</p>`;
+    )}</ol></div><p class="mute" style="margin-top:14px">Pins show the area only. You get the exact address when your viewing is confirmed.</p>`;
 }
 export function find(v) {
   const areas = [...new Set(liveProps().map((p) => p.area))].sort();
@@ -153,7 +151,7 @@ function plan(p) {
         })
         .join('')
     : `<line x1="${W * 0.44}" x2="${W * 0.56}" y1="${H}" y2="${H}" stroke="#fff" stroke-width="13"/><path d="M${W * 0.44} ${H}V${H - W * 0.12}A${W * 0.12} ${W * 0.12} 0 0 1 ${W * 0.56} ${H}" fill="none" stroke="var(--jac)" stroke-width="2.5"/>`;
-  return `<svg viewBox="-20 -52 ${W + 130} ${H + 82}" style="width:100%;height:auto" role="img" aria-label="Floor plan, ${w.toFixed(1)} by ${d.toFixed(1)} metres"><rect width="${W}" height="${H}" fill="#fff" stroke="var(--ink)" stroke-width="9"/>${bays}<g font-family="var(--font)" font-size="21" font-weight="600" fill="var(--ink)"><text x="${W / 2}" y="-24" text-anchor="middle">${w.toFixed(1)} m</text><text x="${W + 20}" y="${H / 2 + 7}">${d.toFixed(1)} m</text><text x="${W / 2}" y="${H / 2 + 7}" text-anchor="middle" font-size="26">${p.size.toLocaleString('en-KE')} sq ft</text></g></svg>`;
+  return `<svg class="plan" viewBox="-8 -52 ${W + 156} ${H + 82}" style="width:100%;height:auto" role="img" aria-label="Floor plan, ${w.toFixed(1)} by ${d.toFixed(1)} metres"><rect width="${W}" height="${H}" fill="#fff" stroke="var(--ink)" stroke-width="9"/>${bays}<g font-family="var(--font)" font-size="21" font-weight="600" fill="var(--ink)"><text x="${W / 2}" y="-24" text-anchor="middle">${w.toFixed(1)} m</text><text x="${W + 20}" y="${H / 2 + 7}">${d.toFixed(1)} m</text><text x="${W / 2}" y="${H / 2 + 7}" text-anchor="middle" font-size="26">${p.size.toLocaleString('en-KE')} sq ft</text></g></svg>`;
 }
 export function space(v, id) {
   const p = prop(id);
@@ -177,9 +175,18 @@ export function space(v, id) {
  <section style="margin-top:64px"><h2 class="sub">Floor plan</h2>${plan(p)}<p class="mute">A simple outline from the measured size. Distances to the city and airport are straight lines.</p></section></div>
  <aside><p class="price">${ksh(all(p))}</p><p class="mute" style="margin:8px 0 18px">a month, all in${p.was > p.rent ? `. Rent cut from ${ksh(p.was)} to ${ksh(p.rent)}` : ''}</p><div class="rows"><div><span>Rent</span><b class="n">${ksh(p.rent)}</b></div><div><span>Service charge</span><b class="n">${ksh(p.service)}</b></div><div><span>Deposit, 2 months’ rent</span><b class="n">${ksh(dep)}</b></div><div><span>To move in</span><b class="n">${ksh(dep + all(p))}</b></div></div>
  <div style="display:flex;gap:22px;margin:4px 0 22px"><button class="link" data-save="${p.id}" aria-pressed="${state().saved.includes(p.id)}">${state().saved.includes(p.id) ? 'Saved' : 'Save'}</button><a class="link" href="#saved">Compare saved</a></div>
- <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><div><label for="v-day">Best time</label><select id="v-day" name="day"><option>Weekday morning</option><option>Weekday afternoon</option><option>Saturday morning</option></select></div><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Free. Someone from Halisi meets you there. We never take rent or deposits.</p></form></aside></div>`;
+ <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><div><label for="v-day">Best time</label><select id="v-day" name="day"><option>Weekday morning</option><option>Weekday afternoon</option><option>Saturday morning</option></select></div><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Free. Someone from Halisi meets you there. We never take rent or deposits.</p></form></aside></div><div id="buy"><span><b>${ksh(all(p))}</b>a month, all in</span><button class="btn s">Request a viewing</button></div>`;
   const f = $('#view-form'),
     clear = draft(f);
+  const buy = $('#buy');
+  buy.querySelector('button').onclick = () => {
+    f.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+    $('#v-name').focus({ preventScroll: true });
+  };
+  new IntersectionObserver(([e], o) => {
+    if (!buy.isConnected) return o.disconnect();
+    buy.classList.toggle('off', e.isIntersecting || e.boundingClientRect.top < 0);
+  }).observe($('aside', v));
   f.onsubmit = (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)),
@@ -235,12 +242,12 @@ export function saved(v) {
       ['Available', freeText],
       ['Last visit', (p) => short(p.checks.visit)],
     ];
-  v.innerHTML = `<div class="top"><h1>${l.length > 1 ? 'Side by side' : 'Saved'}</h1><p class="mute">The best figure in each row is in violet.</p></div><div style="overflow-x:auto"><table class="cmp"><thead><tr><th scope="col"></th>${l.map((p) => `<th scope="col"><a href="#space-${p.id}">${pic(p.photos[0], '30vw') || none}<span>${esc(title(p))}</span></a><button class="link" data-save="${p.id}" aria-pressed="true">Remove</button></th>`).join('')}</tr></thead><tbody>${R.map(([n, t, val, lo]) => `<tr><th scope="row">${n}</th>${l.map((p) => `<td class="${val && val(p) === best(val, lo) ? 'best' : ''}">${esc(t(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  v.innerHTML = `<div class="top"><h1>${l.length > 1 ? 'Side by side' : 'Saved'}</h1><p class="mute">The best figure in each row is in violet.</p></div>${l.length > 3 ? `<p class="mute swipe">Swipe the table to see all ${l.length}.</p>` : ''}<div class="cmpbox"><table class="cmp" style="--n:${l.length};--k:${l.length > 3 ? 2.35 : l.length}"><thead><tr><th scope="col"></th>${l.map((p) => `<th scope="col"><a href="#space-${p.id}">${pic(p.photos[0], '30vw') || none}<span>${esc(title(p))}</span></a><button class="link" data-save="${p.id}" aria-pressed="true">Remove</button></th>`).join('')}</tr></thead><tbody>${R.map(([n, t, val, lo]) => `<tr><th scope="row">${n}</th>${l.map((p) => `<td class="${val && val(p) === best(val, lo) ? 'best' : ''}">${esc(t(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export function shortlist(v) {
   v.innerHTML = `<div class="duo"><div><h1 style="font-size:clamp(40px,5vw,72px)">Tell us once. We send only what fits.</h1><p style="margin:20px 0 40px;font-size:19px" class="mute">Some owners do not want their space online. We check those too, and show them privately to businesses that match.</p>
- <form class="fields" id="sl" novalidate><div class="two"><div><label for="q-type">Space</label><select id="q-type" name="type"><option>Office</option><option>Godown</option><option>Shop</option></select></div><div><label for="q-size">Size, sq ft</label><input id="q-size" name="size" inputmode="numeric" placeholder="3,000"></div></div><div class="two"><div><label for="q-area">Area</label><select id="q-area" name="area"><option>Anywhere in Nairobi</option>${Object.keys(
+ <form class="fields" id="sl" novalidate><div class="two"><div><label for="q-type">Space</label><select id="q-type" name="type"><option>Office</option><option>Godown</option><option>Shop</option></select></div><div><label for="q-size">Size, sq ft</label><input id="q-size" name="size" inputmode="numeric" placeholder="3,000"></div></div><div class="two"><div><label for="q-area">Area</label><select id="q-area" name="area"><option>Any area</option>${Object.keys(
    AREAS,
  )
    .map((a) => `<option>${a}</option>`)
@@ -403,6 +410,7 @@ export function owner(v) {
   };
 }
 
+let stage = 0;
 export function team(v) {
   const s = state(),
     col = (k) => s.props.filter((p) => p.stage === k),
@@ -411,9 +419,15 @@ export function team(v) {
   const job = (p, body) =>
       `<article class="job"><h3>${esc(title(p))}</h3><p class="mute">${p.id} · ${p.size.toLocaleString('en-KE')} sq ft</p>${p.note && p.stage !== 'live' ? `<p>${esc(p.note)}</p>` : ''}<div class="do">${body}</div></article>`,
     nil = '<p class="mute" style="padding:12px 0">Nothing here.</p>',
+    stages = [
+      ['Papers', col('docs')],
+      ['Search', col('search')],
+      ['Visit', col('visit').concat(due)],
+      ['Live', col('live').filter(fresh)],
+    ],
     C = (n, l, f) =>
       `<section aria-label="${n}"><h2>${n}<span>${l.length}</span></h2>${l.map(f).join('') || nil}</section>`;
-  v.innerHTML = `<div class="top"><div><h1>Checks</h1><p class="mute">A space moves right only when it passes. Nothing skips a column.</p></div></div><div class="board" tabindex="0" aria-label="Check stages">
+  v.innerHTML = `<div class="top"><div><h1>Checks</h1><p class="mute">A space moves right only when it passes. Nothing skips a column.</p></div></div><div class="seg stages" role="group" aria-label="Stage">${stages.map(([n, l], i) => `<button type="button" data-st="${i}" aria-pressed="${i === stage}">${n} ${l.length}</button>`).join('')}</div><div class="board" data-stage="${stage}">
  ${C('Documents', col('docs'), (p) => job(p, `<button class="btn s" data-go="${p.id}">Papers match</button><button class="link" data-fail="${p.id}">Fail</button>`))}
  ${C('Land search', col('search'), (p) => job(p, p.approved ? `<button class="btn s" data-go="${p.id}">Title is clean</button><button class="link" data-fail="${p.id}">Fail</button>` : '<span class="mute">Waiting for the owner to approve</span>'))}
  ${C('Site visit', col('visit').concat(due), (p) => job(p, `<a class="btn s" href="#visit-${p.id}">Start visit</a><button class="link" data-fail="${p.id}">Fail</button>`))}
@@ -433,6 +447,11 @@ export function team(v) {
     const b = e.target.closest('button');
     if (!b) return;
     const x = b.dataset;
+    if (x.st) {
+      stage = +x.st;
+      team(v);
+      $(`[data-st="${stage}"]`).focus();
+    }
     if (x.go) {
       change(() => {
         const p = prop(x.go),

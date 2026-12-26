@@ -29,7 +29,7 @@ const openMenu = (o) => {
 const W = G.wordW;
 $('#foot').innerHTML =
   `<div class="wrap go"><h2>See it for real.</h2><div><a class="btn" href="#find">Find a space</a><a class="btn q" href="#shortlist">Ask for a private shortlist</a></div></div>
-<div class="wrap cols"><div><p>Seen. Checked. Dated. Offices, godowns and shops in Nairobi, from people who went there first.</p></div><div><h3>Spaces</h3><a href="#find">Find a space</a><a href="#saved">Saved</a><a href="#shortlist">Private shortlist</a><a href="#list">List your space</a></div><div><h3>Inside</h3><a href="#owner">Owner portal</a><a href="#team">Team checks</a><button id="rst">Reset sample data</button></div><div><h3>Halisi</h3><a href="${RENT}">Halisi Rent</a><a href="#privacy">Privacy</a></div></div>
+<div class="wrap cols"><div><p>Seen. Checked. Dated. Offices, godowns and shops in Nairobi, from people who went there first.</p></div><div><h3>Spaces</h3><a href="#find">Find a space</a><a href="#saved">Saved</a><a href="#shortlist">Private shortlist</a><a href="#list">List your space</a></div><div><h3>Inside</h3><a href="#owner">Owner portal</a><a href="#team">Team checks</a><button id="rst">Reset samples</button></div><div><h3>Halisi</h3><a href="${RENT}">Halisi Rent</a><a href="#privacy">Privacy</a></div></div>
 <svg id="giant" viewBox="0 -78 ${W + 86} 80" role="img" aria-label="Halisi"><defs><clipPath id="gc"><path transform="translate(86 0)" d="${G.word}"/><path transform="translate(-3.8 -77.4) scale(1.27)" d="${G.posts}"/></clipPath></defs><image id="gimg" href="img/jacaranda.jpg" x="-10" y="-190" width="${W + 110}" height="${(W + 110) * 0.665}" preserveAspectRatio="xMidYMid slice" clip-path="url(#gc)"/><path id="gb" fill="#fff" d="${G.beacon}" transform="translate(-3.8 -77.4) scale(1.27)"/></svg>
 <div class="wrap end"><a href="${VORA}" target="_blank" rel="noopener" id="vora">Halisi is made by Vora</a><span>Preview. Listings, names and amounts are samples, with stock photos from Unsplash.</span></div>`;
 // routes
@@ -77,6 +77,7 @@ function route() {
   if (onHome) {
     view.innerHTML = '';
     feat();
+    place();
     if (h !== 'home') $('#' + h).scrollIntoView();
     else scrollTo(0, back ? pos.home || 0 : 0);
     document.title = 'Halisi Spaces';
@@ -226,6 +227,37 @@ const SAMPLE = {
 };
 // 3D only where the device can take it. The site is complete without it.
 $('#still').innerHTML = mark(400, false);
+// Where the logo may stand on the first screen: above the words on an upright window, beside them otherwise.
+let spot;
+function place() {
+  const g = $('#gate .pin-v').getBoundingClientRect(),
+    W = g.width,
+    H = Math.min(g.height, innerHeight),
+    old = lead.style.translate;
+  lead.style.translate = 'none';
+  const l = lead.getBoundingClientRect(),
+    head = $('h1', lead).getBoundingClientRect(),
+    side = parseFloat(getComputedStyle(lead).left),
+    top = bar.offsetHeight + 6;
+  lead.style.translate = old;
+  const upright = H > W * 0.95,
+    wordsTop = head.top - g.top,
+    right = Math.max(l.right, $('#seek').getBoundingClientRect().right) - g.left;
+  const box = upright ? [side, top, W - side, wordsTop - 18] : [right + 24, top, W - side, H - 24],
+    w = box[2] - box[0],
+    h = box[3] - box[1];
+  spot = {
+    x: (box[0] + box[2]) / 2,
+    y: (box[1] + box[3]) / 2,
+    size: Math.max(0, Math.min(w * 0.8, h * 0.86, H * 0.68)),
+  };
+  const s = $('#still').style;
+  s.left = spot.x + 'px';
+  s.top = spot.y + 'px';
+  s.width = spot.size + 'px';
+}
+addEventListener('resize', () => home.hidden || place());
+document.fonts?.ready.then(() => home.hidden || place());
 const slow = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType || ''),
   gl = () => {
     try {
@@ -257,11 +289,17 @@ if (!document.documentElement.classList.contains('nogl')) {
   const go = () =>
     import('./gate.js')
       .then((m) =>
-        m.gate($('#gl'), $('#gate'), onP, () => {
-          const c = document.documentElement.classList;
-          c.remove('gl');
-          c.add('nogl');
-        }),
+        m.gate(
+          $('#gl'),
+          $('#gate'),
+          onP,
+          () => {
+            const c = document.documentElement.classList;
+            c.remove('gl');
+            c.add('nogl');
+          },
+          () => spot || (place(), spot),
+        ),
       )
       .catch(() => document.documentElement.classList.add('nogl'));
   const idle = self.requestIdleCallback || ((f) => setTimeout(f, 300)),

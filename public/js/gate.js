@@ -21,7 +21,7 @@ export function env(r, lights, bg = 0x8f86b8) {
   g.dispose();
   return t;
 }
-export function gate(canvas, section, onP, slow) {
+export function gate(canvas, section, onP, slow, room) {
   const r = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -163,8 +163,9 @@ export function gate(canvas, section, onP, slow) {
       dirty = true;
     });
   function frame(now) {
-    const b = section.getBoundingClientRect(),
-      np = clamp(-b.top / Math.max(1, b.height - innerHeight));
+    const b = section.getBoundingClientRect();
+    if (!b.height) return; // home page not showing
+    const np = clamp(-b.top / Math.max(1, b.height - innerHeight));
     if (np !== p) {
       p = np;
       dirty = true;
@@ -179,13 +180,16 @@ export function gate(canvas, section, onP, slow) {
     dirty = false;
     const vh = 2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.z,
       vw = vh * cam.aspect,
-      tall = W < 900;
-    const s0 = tall ? Math.min(vw * 0.62, vh * 0.36) / 5.8 : Math.min(vw * 0.36, vh * 0.7) / 5.8,
+      tall = H > W * 0.95,
+      px = vh / H,
+      spot = room();
+    // The gate starts inside the free space beside the text, then grows to fill the window.
+    const s0 = (spot.size * px) / 5.8,
       s1 = (vh / 5.7) * 1.3;
     const o = io(seg(p, 0.1, 0.72)),
       s = s0 + (s1 - s0) * io(seg(p, 0.16, 0.82));
     root.scale.setScalar(s);
-    root.position.set((tall ? 0 : vw * 0.235) * (1 - o), (tall ? vh * 0.255 : vh * 0.02) * (1 - o), 0);
+    root.position.set((spot.x - W / 2) * px * (1 - o), (H / 2 - spot.y) * px * (1 - o), 0);
     const calm = 1 - seg(p, 0.05, 0.5);
     root.rotation.set(
       (my * 0.22 + 0.05) * calm,

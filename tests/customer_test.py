@@ -25,7 +25,7 @@ with sync_playwright() as p:
     g.select_option('#f-sort','low'); f=tx(g,'#res .card'); ok('lowest cost first','108,000' in f,f.split('\n')[3] if len(f.split('\n'))>3 else f)
     g.select_option('#f-area','Ruiru'); ok('area filter',tx(g,'#cnt')=='1 space',tx(g,'#cnt')); g.select_option('#f-area','')
     g.click('[data-f=map][data-v=true]'); ok('map shows every space',g.locator('a.pin').count()==6,str(g.locator('a.pin').count())+' pins')
-    g.locator('a.pin',has_text='Westlands').click(); g.wait_for_timeout(300); ok('map pin opens the space',tx(g,'#view h1')=='Office, Westlands',tx(g,'#view h1'))
+    g.locator('.maplist a',has_text='Westlands').click(); g.wait_for_timeout(300); ok('map list opens the space',tx(g,'#view h1')=='Office, Westlands',tx(g,'#view h1'))
     go(g,'space-HS-0142'); t=tx(g,'aside'); ok('all-in cost adds up (390,000 + 24,000)','414,000' in t); ok('move-in adds up (780,000 + 414,000)','1,194,000' in t)
     ids=g.evaluate("[...document.querySelectorAll('[id]')].map(e=>e.id)"); ok('no two things share a name',len(ids)==len(set(ids)))
     print('\n== 2. Request a viewing, badly then properly')
@@ -72,6 +72,7 @@ with sync_playwright() as p:
     for _ in range(12): g.locator('#res [data-save]').first.click()
     ok('12 fast taps on Save end where they started',g.locator('#res [data-save]').first.get_attribute('aria-pressed')=='false')
     g.locator('#res .card h3 a').nth(3).click(); g.wait_for_timeout(300); g.go_back(); g.wait_for_timeout(400); ok('back button',g.url.endswith('#find') and g.locator('#res .card').count()==6)
+    c,g=ctx(); g.goto(U+'#find'); g.wait_for_timeout(3500); go(g,'home',2500); ok('start on another page, then go home: opening screen works',g.is_visible('#lead h1') and g.evaluate("document.querySelector('#still').getBoundingClientRect().width>100||document.documentElement.classList.contains('gl')")); c.close(); c,g=ctx()
     print('\n== 9. Every link and every button, page by page')
     seen=0;dead=[]
     for h in ['home','find','space-HS-0142','saved','shortlist','list','owner','team','visit-HS-0159','privacy']:

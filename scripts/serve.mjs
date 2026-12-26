@@ -1,0 +1,33 @@
+// Local server. Sends the same security headers as vercel.json, so problems show up before a deploy.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const root = new URL('../public/', import.meta.url).pathname;
+const rules = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url))).headers;
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+const port = Number(process.env.PORT || 3000);
+
+createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
+  for (const r of rules)
+    if (new RegExp('^' + r.source + '$').test(path)) for (const h of r.headers) res.setHeader(h.key, h.value);
+  try {
+    if (!file.startsWith(root)) throw 0;
+    const body = await readFile(file);
+    res.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
+    res.end(body);
+  } catch {
+    res.statusCode = 404;
+    res.end('Not found');
+  }
+}).listen(port, () => console.log(`http://localhost:${port}`));

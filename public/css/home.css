@@ -3,7 +3,7 @@
 }
 /* the gate */
 #gate {
-  height: 340vh;
+  height: 300vh;
   position: relative;
   background: var(--bloom);
 }
@@ -83,12 +83,6 @@
   flex: none;
   width: clamp(150px, 17vw, 250px);
   height: auto;
-}
-#gate .veil {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 45%, rgba(12, 9, 18, 0.72));
-  opacity: 0;
 }
 #still {
   position: absolute;
@@ -568,5 +562,47 @@ input[type='range']::-moz-range-thumb {
 @media (min-width: 481px) and (max-width: 900px) {
   #seek select {
     padding-left: 12px;
+  }
+}
+
+/* motion: a finished check steps back while the next one arrives */
+.ck {
+  transform: scale(calc(1 - var(--q, 0) * 0.05));
+  transform-origin: 50% 0;
+}
+.ck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: calc(var(--q, 0) * 0.1);
+  pointer-events: none;
+}
+.slip,
+.cert {
+  box-shadow: 0 18px 40px -22px rgba(32, 22, 80, 0.38);
+}
+/* land search answers come in one by one, as the page is read */
+.cert .rows div {
+  --r: clamp(0, calc((var(--p, 1) - var(--at)) * 7), 1);
+}
+.cert .rows div:nth-child(1) {
+  --at: 0.42;
+}
+.cert .rows div:nth-child(2) {
+  --at: 0.54;
+}
+.cert .rows div:nth-child(3) {
+  --at: 0.66;
+}
+.cert .rows div:nth-child(4) {
+  --at: 0.78;
+}
+.cert .rows b {
+  clip-path: inset(0 0 0 calc((1 - var(--r)) * 100%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck {
+    transform: none;
   }
 }

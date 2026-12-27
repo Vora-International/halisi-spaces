@@ -43,7 +43,7 @@
   transition: transform 1s var(--ease);
 }
 .card:hover img {
-  transform: scale(1.045);
+  transform: scale(1.025);
 }
 .card .chip {
   position: absolute;
@@ -180,9 +180,6 @@
 }
 .gal figure:first-child {
   grid-row: 1/3;
-}
-.gal figure:only-child {
-  grid-column: 1/3;
 }
 .gal figure:nth-child(2):last-child {
   grid-row: 1/3;
@@ -791,4 +788,294 @@
 .card .row {
   flex-wrap: wrap;
   gap: 0 10px;
+}
+
+/* motion: saving drops a small beacon beside the word */
+[data-save].just::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 9px 1px 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+  animation: seat 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes seat {
+  from {
+    transform: translateY(-16px) rotate(-90deg);
+    opacity: 0;
+  }
+}
+/* the date chip turns its beacon a quarter, the way the gate is unlocked */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card .chip::before {
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .card:hover .chip::before {
+    transform: rotate(135deg);
+  }
+}
+
+/* the space page */
+.gal button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  position: relative;
+  cursor: pointer;
+}
+.gal .shot {
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.gal .shot img {
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.gal .more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 18, 26, 0.55);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 600;
+}
+.gal .tile button {
+  background: var(--mist);
+  padding: 16px 18px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+  font-weight: 600;
+  transition: background 0.25s;
+}
+.gal .tile svg {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0;
+}
+.gal .tile .plan {
+  padding: 4px 0 6px;
+}
+.gal .seen button {
+  background: var(--bloom);
+}
+.gal .seen .sf {
+  fill: #fff;
+}
+.gal button:focus-visible {
+  outline: 3px solid var(--jac);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .gal .shot:hover img {
+    transform: scale(1.02);
+  }
+  .gal .tile button:hover {
+    background: #ebe8f3;
+  }
+  .gal .seen button:hover {
+    background: #c4baf4;
+  }
+}
+.gal figcaption {
+  pointer-events: none;
+}
+.keyf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 40px 0 60px;
+  border-block: 1px solid var(--line);
+}
+.keyf > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 24px 14px 24px 22px;
+  border-left: 1px solid var(--line);
+}
+.keyf > div:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.keyf dt {
+  display: contents;
+  color: var(--mute);
+}
+.keyf dt span {
+  order: 3;
+  font-size: 15px;
+}
+.keyf .ic {
+  color: var(--jac);
+  margin-bottom: 12px;
+}
+.keyf dd {
+  order: 2;
+  font-size: clamp(19px, 1.7vw, 25px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+#plan-h:focus,
+#checks-h:focus {
+  outline: 0;
+}
+.days {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.days legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.days.wide {
+  grid-template-columns: 1fr 1fr;
+}
+.days label {
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+}
+.days input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.days span {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 48px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.days b {
+  font-size: 21px;
+  line-height: 1.15;
+}
+.days:not(.wide) span {
+  min-height: 62px;
+}
+.days input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+.days input:focus-visible + span {
+  outline: 3px solid var(--jac);
+  outline-offset: 2px;
+}
+.talk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  align-items: center;
+  margin-top: 18px;
+}
+.near {
+  margin-top: 110px;
+}
+.near .top {
+  margin-bottom: 28px;
+}
+.viewer {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: #14121a;
+  color: #fff;
+  grid-template-rows: 68px minmax(0, 1fr) 72px;
+}
+.viewer[open] {
+  display: grid;
+}
+.viewer::backdrop {
+  background: none;
+}
+.v-top,
+.v-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: var(--g);
+  position: relative;
+  z-index: 1;
+}
+.v-nav {
+  justify-content: center;
+  gap: 40px;
+}
+.viewer .link {
+  color: #fff;
+  min-height: 44px;
+}
+.viewer :focus-visible {
+  outline: 3px solid var(--bloom);
+  outline-offset: 4px;
+}
+.v-pic {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  padding-inline: var(--g);
+  touch-action: pan-y pinch-zoom;
+}
+.v-pic img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@media (max-width: 1180px) {
+  .keyf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .keyf > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .keyf > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 620px) {
+  .near {
+    margin-top: 72px;
+  }
+  .gal .tile button {
+    padding: 12px;
+    font-size: 15px;
+  }
 }

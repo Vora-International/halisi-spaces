@@ -1,27 +1,120 @@
-// The opening: the Halisi mark as a real gate. Scrolling opens the posts and takes you inside.
+// The opening. The beacon turns like a key, the posts slide apart, you walk into the godown,
+// and the beacon lands as the dated stamp. The room is the real photo, rebuilt in depth.
 import * as T from '../vendor/three.module.min.js';
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  seg = (p, a, b) => clamp((p - a) / (b - a)),
-  io = (t) => t * t * (3 - 2 * t),
-  out = (t) => 1 - (1 - t) ** 3;
-export function env(r, lights, bg = 0x8f86b8) {
-  const s = new T.Scene();
-  s.background = new T.Color(bg);
-  for (const [c, i, x, y, z, w, h] of lights) {
-    const m = new T.Mesh(
-      new T.PlaneGeometry(w, h),
-      new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide }),
-    );
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    s.add(m);
-  }
-  const g = new T.PMREMGenerator(r),
-    t = g.fromScene(s, 0.03).texture;
-  g.dispose();
-  return t;
+import {
+  buildMark,
+  clamp,
+  contact,
+  DEPTH,
+  env,
+  floor,
+  HALF,
+  MOVES,
+  mix,
+  seg,
+  settle,
+  smooth,
+  STUDIO,
+  sunlight,
+} from './mark3d.js';
+const FOV = 28,
+  EYE = 17,
+  TAN = Math.tan((FOV * Math.PI) / 360);
+// Where the walls meet in the photo, measured from the picture itself.
+const PHOTO = { vx: 0.51, vy: 0.495, floor: 0.04, ceil: 0.058, side: 0.111 };
+function roomOf(uniforms) {
+  const mat = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    transparent: true,
+    uniforms,
+    vertexShader: `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform sampler2D map;uniform vec3 shot,eye;uniform vec2 half_,vp;uniform float gap,face,fade,dark,winH,walk;varying vec3 vP;
+void main(){
+  // only what can be seen between the posts
+  float k=(face-eye.z)/(vP.z-eye.z);vec2 at=mix(eye.xy,vP.xy,k);
+  float cut=max(abs(at.x)-gap,abs(at.y)-${(HALF - 0.03).toFixed(2)});
+  if(k>0.&&cut>0.)discard;
+  // look the point up in the photo, from the spot where the photo was taken
+  vec3 d=vP-shot;vec2 uv=vp+d.xy/(-d.z)*.5/half_;
+  // Past the photo's edge, carry its lines on toward the viewer. Beams run to the vanishing point, so they stay straight.
+  float t=1.;
+  if(uv.y>.998)t=(.998-vp.y)/(uv.y-vp.y);
+  if(uv.x>.998)t=min(t,(.998-vp.x)/(uv.x-vp.x));
+  if(uv.x<.002)t=min(t,(.002-vp.x)/(uv.x-vp.x));
+  uv=vp+(uv-vp)*t;
+  if(uv.y<0.)uv.y=-uv.y;
+  vec3 c=texture2D(map,uv).rgb;
+  c*=mix(.42,1.,smoothstep(.45,1.,t));
+  // light falls away from the doorway until you step in
+  float deep=smoothstep(10.,150.,-vP.z);
+  c*=mix(mix(.86,1.05,deep),1.,walk);
+  float low=1.-gl_FragCoord.y/winH;
+  c=mix(c,vec3(.0035,.0025,.006),dark*.80*smoothstep(.40,1.,low));
+  gl_FragColor=vec4(c,fade);
+  #include <colorspace_fragment>
+}`,
+  });
+  const m = new T.Mesh(new T.BufferGeometry(), mat);
+  m.frustumCulled = false;
+  m.renderOrder = -1;
+  return m;
 }
-export function gate(canvas, section, onP, slow, room) {
+// Floor, ceiling, two walls and the far wall, sized so that every edge sits on the photo's own edges.
+function shapeRoom(mesh, tanH, shotZ) {
+  const y0 = -HALF,
+    far = HALF / ((PHOTO.floor / 0.5) * tanH),
+    x = (PHOTO.side / 0.5) * tanH * 1.63 * far,
+    y1 = (PHOTO.ceil / 0.5) * tanH * far,
+    z0 = -DEPTH / 2,
+    z1 = shotZ - far,
+    v = [],
+    ix = [],
+    quad = (a, b, c, d) => {
+      const n = v.length / 3;
+      v.push(...a, ...b, ...c, ...d);
+      ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    };
+  quad([-x, y0, z0], [x, y0, z0], [x, y0, z1], [-x, y0, z1]);
+  quad([-x, y1, z0], [x, y1, z0], [x, y1, z1], [-x, y1, z1]);
+  quad([-x, y0, z0], [-x, y1, z0], [-x, y1, z1], [-x, y0, z1]);
+  quad([x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]);
+  quad([-x, y0, z1], [x, y0, z1], [x, y1, z1], [-x, y1, z1]);
+  mesh.geometry.dispose();
+  const g = (mesh.geometry = new T.BufferGeometry());
+  g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+  g.setIndex(ix);
+}
+// Daylight from inside, falling on the ground in front as the gate opens.
+function spill() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d'),
+    d = x.createImageData(128, 128);
+  for (let j = 0; j < 128; j++)
+    for (let i = 0; i < 128; i++) {
+      const t = j / 127,
+        w = 0.5 + t * 0.42,
+        e = clamp((w - Math.abs(i / 63.5 - 1)) / (0.06 + t * 0.34)),
+        n = (j * 128 + i) * 4;
+      d.data[n] = d.data[n + 1] = d.data[n + 2] = 255;
+      d.data[n + 3] = 255 * smooth(e) * (1 - t) ** 1.5;
+    }
+  x.putImageData(d, 0, 0);
+  const m = new T.Mesh(
+    new T.PlaneGeometry(1, 7),
+    new T.MeshBasicMaterial({
+      map: new T.CanvasTexture(c),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      color: 0xfffaf2,
+    }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(0, -HALF + 0.012, 3.5 - DEPTH / 2);
+  return m;
+}
+export function gate(canvas, section, onP, slow, room, land) {
   const r = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -30,91 +123,43 @@ export function gate(canvas, section, onP, slow, room) {
   });
   r.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.75 : 2));
   r.toneMapping = T.NeutralToneMapping;
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(28, 1, 0.1, 100);
-  cam.position.z = 17;
-  scene.environment = env(r, [
-    [0xffffff, 9, -6, 7, 5, 7, 3],
-    [0xffffff, 5, 8, 2, 4, 2, 9],
-    [0xb9a8ff, 3, 0, -8, 3, 12, 3],
-    [0xffffff, 2, 0, 2, 12, 5, 5],
-  ]);
-  const sun = new T.DirectionalLight(0xffffff, 1.6);
-  sun.position.set(-4, 6, 9);
-  scene.add(sun);
-  const root = new T.Group();
+    cam = new T.PerspectiveCamera(FOV, 1, 0.1, 900);
+  cam.position.z = EYE;
+  scene.environment = env(r, STUDIO);
+  const m = buildMark(),
+    { root, L, R, beacon } = m;
   scene.add(root);
-  const k = 0.1,
-    c = 32,
-    RR = 17 + 3 * Math.SQRT2,
-    xi = 23,
-    reach = RR - (c - xi),
-    tip = c - RR,
-    D = 1.5;
-  const shape = new T.Shape(
-    [
-      [3, 3],
-      [xi, 3],
-      [xi, c - reach],
-      [tip, c],
-      [xi, c + reach],
-      [xi, 61],
-      [3, 61],
-    ].map(([x, y]) => new T.Vector2((x - c) * k, (y - c) * k)),
-  );
-  const geo = new T.ExtrudeGeometry(shape, {
-    depth: D,
-    bevelEnabled: true,
-    bevelThickness: 0.035,
-    bevelSize: 0.035,
-    bevelOffset: -0.035,
-    bevelSegments: 3,
-  });
-  geo.translate(0, 0, -D / 2);
-  const ink = new T.MeshStandardMaterial({
-    color: 0x17141f,
-    roughness: 0.34,
-    metalness: 0.35,
-    envMapIntensity: 0.85,
-  });
-  const L = new T.Mesh(geo, ink),
-    R = new T.Mesh(geo, ink);
-  R.rotation.z = Math.PI;
-  root.add(L, R);
-  const q = 17 * k,
-    ds = new T.Shape(
-      [
-        [0, -q],
-        [q, 0],
-        [0, q],
-        [-q, 0],
-      ].map((a) => new T.Vector2(...a)),
-    ),
-    dg = new T.ExtrudeGeometry(ds, {
-      depth: D,
-      bevelEnabled: true,
-      bevelThickness: 0.05,
-      bevelSize: 0.05,
-      bevelOffset: -0.05,
-      bevelSegments: 4,
-    });
-  dg.translate(0, 0, -D / 2);
-  const beacon = new T.Mesh(
-    dg,
-    new T.MeshPhysicalMaterial({
-      color: 0x5a40c4,
-      roughness: 0.24,
-      metalness: 0.05,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 0.55,
+  // The beacon leaves the gate on its own path, so it is posed apart from it.
+  const lead = new T.Group();
+  scene.add(lead);
+  const ground = floor(0.3),
+    under = [-1, 1].map((s) => {
+      const c = contact(3.1, 2.9, 0.5);
+      c.userData.s = s;
+      return c;
     }),
-  );
-  root.add(beacon);
-  const mat = new T.MeshBasicMaterial({ transparent: true, toneMapped: false, opacity: 0 }),
-    photo = new T.Mesh(new T.PlaneGeometry(1, 1), mat);
-  photo.position.z = -D / 2 - 0.04;
-  root.add(photo);
+    glow = spill();
+  root.add(ground, glow, ...under);
+  const sun = sunlight(root, 8),
+    uni = {
+      map: { value: null },
+      shot: { value: new T.Vector3() },
+      eye: { value: new T.Vector3() },
+      half_: { value: new T.Vector2() },
+      vp: { value: new T.Vector2(PHOTO.vx, 1 - PHOTO.vy) },
+      gap: { value: 0 },
+      face: { value: 0 },
+      fade: { value: 0 },
+      dark: { value: 0 },
+      walk: { value: 0 },
+      winH: { value: 1 },
+    },
+    hall = roomOf(uni);
+  hall.visible = false;
+  root.add(hall);
   let img = 1.63,
     dirty = true,
     W = 1,
@@ -126,26 +171,40 @@ export function gate(canvas, section, onP, slow, room) {
     t0 = performance.now(),
     vis = true,
     p = 0,
-    dead = false;
+    dead = false,
+    shown = 0;
+  const vh = 2 * TAN * EYE,
+    s1 = (vh / 5.7) * 1.3, // the gate, grown until the doorway fills the window
+    shotZ = EYE / s1;
+  const shape = () => {
+    const tanH = TAN * Math.max(1, W / H / img) * 1.03;
+    uni.half_.value.set(tanH * img, tanH);
+    uni.shot.value.set(0, 0, shotZ);
+    shapeRoom(hall, tanH, shotZ);
+  };
   new T.TextureLoader().load(
     innerWidth < 700 && devicePixelRatio < 2.5 ? 'img/godown-a-m.jpg' : 'img/godown-a.jpg',
     (t) => {
       t.colorSpace = T.SRGBColorSpace;
-      t.anisotropy = 8;
+      t.anisotropy = r.capabilities.getMaxAnisotropy();
       img = t.image.width / t.image.height;
-      mat.map = t;
-      mat.needsUpdate = true;
+      uni.map.value = t;
+      hall.visible = true;
+      shown = performance.now();
+      shape();
       dirty = true;
-      photo.userData.t = performance.now();
     },
   );
   const size = () => {
     const b = canvas.parentElement;
+    if (!b.clientWidth) return;
     W = b.clientWidth;
     H = b.clientHeight;
     r.setSize(W, H, false);
+    uni.winH.value = H * r.getPixelRatio();
     cam.aspect = W / H;
     cam.updateProjectionMatrix();
+    shape();
     dirty = true;
   };
   const ro = new ResizeObserver(size);
@@ -162,67 +221,97 @@ export function gate(canvas, section, onP, slow, room) {
       ty = e.clientY / H - 0.5;
       dirty = true;
     });
+  const eye = new T.Vector3(),
+    A = new T.Vector3(),
+    B = new T.Vector3(),
+    Q = new T.Vector3();
+  function pose(now) {
+    const a = clamp((now - t0) / MOVES.lock.ms),
+      upright = H > W * 0.95,
+      px = vh / H,
+      spot = room(),
+      s0 = (spot.size * px) / 5.8;
+    const turn = smooth(seg(p, 0.03, 0.17)),
+      o = smooth(seg(p, 0.13, 0.66)),
+      near = smooth(seg(p, 0.13, 0.74)),
+      s = mix(s0, s1, near),
+      into = smooth(seg(p, 0.66, 1)),
+      calm = 1 - smooth(seg(p, 0.1, 0.55));
+    root.scale.setScalar(s);
+    // walking on after the doorway: the floor and columns move past you
+    root.position.set(
+      (spot.x - W / 2) * px * (1 - near) - mx * 0.5 * near * s,
+      (H / 2 - spot.y) * px * (1 - near) + my * 0.16 * near * s,
+      into * 3.1 * s,
+    );
+    const lean = upright ? 0.3 : 0.4;
+    root.rotation.set((my * 0.1 + 0.075) * calm, (mx * 0.45 - lean) * calm, 0);
+    MOVES.lock.pose(m, a);
+    const open = o * (W / H > 1 ? 7.2 : 5.2);
+    L.position.x -= open;
+    R.position.x += open;
+    for (const c of under) c.position.x = (c.userData.s < 0 ? L : R).position.x + c.userData.s * 2.05;
+    uni.gap.value = R.position.x + 2.7;
+    uni.fade.value = shown ? clamp((now - shown) / 500) : 0;
+    uni.dark.value = smooth(seg(p, 0.7, 0.9));
+    uni.walk.value = near;
+    glow.scale.x = 0.5 + open * 1.7;
+    glow.material.opacity = 0.62 * smooth(seg(p, 0.13, 0.4)) * uni.fade.value;
+    sun.shadow.needsUpdate = true;
+    // the beacon: locked, then a key, then a guide, then the stamp
+    const free = p > 0.03;
+    (free ? lead : root).add(beacon);
+    if (free) {
+      const g = land(),
+        go = seg(p, 0.15, 0.9),
+        e = smooth(go),
+        zT = 2,
+        pt = (2 * TAN * (EYE - zT)) / H,
+        half = (g.size * 0.3 * pt) / 1.7;
+      A.set(0, 0, turn * 0.9 * s0)
+        .applyEuler(root.rotation)
+        .add(root.position);
+      A.x = (spot.x - W / 2) * px;
+      A.y = (H / 2 - spot.y) * px;
+      B.set(upright ? 0 : -vh * 0.05, vh * 0.17, 4.2);
+      Q.set((g.x - W / 2) * pt, (H / 2 - g.y) * pt, zT);
+      const u = 1 - e;
+      beacon.position
+        .copy(A)
+        .multiplyScalar(u * u)
+        .addScaledVector(B, 2 * u * e)
+        .addScaledVector(Q, e * e);
+      const sc = mix(s0, half, smooth(seg(go, 0, 0.85)));
+      beacon.scale.set(sc, sc, sc * mix(1, 0.05, smooth(seg(go, 0.72, 1))));
+      beacon.rotation.set(root.rotation.x * u, root.rotation.y + settle(go) * Math.PI, (turn * Math.PI) / 2);
+      beacon.visible = p < 0.915;
+    }
+    root.updateMatrixWorld(true);
+    uni.eye.value.copy(root.worldToLocal(eye.copy(cam.position)));
+  }
   function frame(now) {
     const b = section.getBoundingClientRect();
     if (!b.height) return; // home page not showing
     const np = clamp(-b.top / Math.max(1, b.height - innerHeight));
-    if (np !== p) {
-      p = np;
+    // a wheel jumps in steps; the walk should not
+    const to = Math.abs(np - p) > 0.4 || Math.abs(np - p) < 0.0004 ? np : p + (np - p) * 0.24;
+    if (to !== p) {
+      p = to;
       dirty = true;
     }
     mx += (tx - mx) * 0.07;
     my += (ty - my) * 0.07;
     if (Math.abs(tx - mx) + Math.abs(ty - my) > 0.002) dirty = true;
-    const a = clamp((now - t0) / 1700),
-      fade = photo.userData.t ? clamp((now - photo.userData.t) / 600) : 0;
-    if (a < 1 || fade < 1) dirty = true;
+    if (now - t0 < MOVES.lock.ms + 60 || (shown && now - shown < 560)) dirty = true;
     if (!dirty) return;
     dirty = false;
-    const vh = 2 * Math.tan((cam.fov * Math.PI) / 360) * cam.position.z,
-      vw = vh * cam.aspect,
-      tall = H > W * 0.95,
-      px = vh / H,
-      spot = room();
-    // The gate starts inside the free space beside the text, then grows to fill the window.
-    const s0 = (spot.size * px) / 5.8,
-      s1 = (vh / 5.7) * 1.3;
-    const o = io(seg(p, 0.1, 0.72)),
-      s = s0 + (s1 - s0) * io(seg(p, 0.16, 0.82));
-    root.scale.setScalar(s);
-    root.position.set((spot.x - W / 2) * px * (1 - o), (H / 2 - spot.y) * px * (1 - o), 0);
-    const calm = 1 - seg(p, 0.05, 0.5);
-    root.rotation.set(
-      (my * 0.22 + 0.05) * calm,
-      (mx * 0.5 - (tall ? 0.3 : 0.42) * out(a) - (1 - out(a)) * 1.1) * calm,
-      0,
-    );
-    const half = vw / 2 / s1 + 0.6,
-      open = o * half + (1 - out(seg(a, 0, 0.6))) * 0.0;
-    L.position.x = -open;
-    R.position.x = open;
-    const e = out(seg(a, 0.25, 1));
-    beacon.position.set(0, (1 - e) * 5 + seg(p, 0.3, 0.75) * 5.2, seg(p, 0.12, 0.6) * 2.4);
-    beacon.rotation.y = (1 - e) * Math.PI * 1.5 + io(seg(p, 0.04, 0.6)) * Math.PI * 2;
-    beacon.visible = p < 0.76;
-    const pw = 2 * (2.35 + open),
-      ph = 5.76;
-    photo.scale.set(pw, ph, 1);
-    mat.opacity = mat.map ? fade : 0;
-    if (mat.map) {
-      const ar = pw / ph;
-      if (ar > img) {
-        mat.map.repeat.set(1, img / ar);
-        mat.map.offset.set(0, (1 - img / ar) * 0.45);
-      } else {
-        mat.map.repeat.set(ar / img, 1);
-        mat.map.offset.set((1 - ar / img) / 2, 0);
-      }
-    }
+    pose(now);
     onP(p);
     r.render(scene, cam);
-    if (!frame.on && (mat.map || now - t0 > 4000)) {
+    if (!frame.on && (uni.map.value || now - t0 > 4000)) {
       frame.on = 1;
       t0 = now;
+      dirty = true;
       document.documentElement.classList.add('gl');
     }
   }

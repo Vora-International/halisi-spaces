@@ -700,3 +700,64 @@ select:user-invalid {
 p {
   text-wrap: pretty;
 }
+
+/* motion: page changes. Old page leaves fast, new page arrives calmly, the pressed photo travels. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  animation: vt-out 0.14s ease-in both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.32s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+::view-transition-group(photo) {
+  animation-duration: 0.52s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(photo),
+::view-transition-new(photo) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+#bar {
+  view-transition-name: bar;
+}
+::view-transition-old(bar) {
+  display: none;
+}
+::view-transition-new(bar) {
+  animation: none;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+/* pressing a button feels like pressing something */
+.btn:active {
+  transform: scale(0.98);
+}
+.btn {
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .btn:active {
+    transform: none;
+  }
+}

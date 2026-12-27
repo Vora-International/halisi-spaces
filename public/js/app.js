@@ -62,8 +62,42 @@ const NAMES = {
   privacy: 'Privacy',
 };
 let cur = '',
-  pos = {};
+  pos = {},
+  from = null; // the card photo that was pressed
+// Change page. The photo you pressed grows into the next page instead of vanishing.
+const canMove = !still && 'startViewTransition' in document;
 function route() {
+  const id = /^space-(HS-\d+)$/,
+    a = id.exec(location.hash.slice(1))?.[1],
+    b = id.exec(cur)?.[1],
+    pick = (n) => (n ? $$(`.card h3 a[href="#space-${n}"]`).find((x) => x.offsetParent) : null),
+    start = a
+      ? from?.isConnected
+        ? from
+        : pick(a)?.closest('.card').querySelector('.ph')
+      : b && $('.gal figure');
+  from = null;
+  const seen = start?.getBoundingClientRect();
+  if (!canMove || !cur || !seen || seen.bottom < 0 || seen.top > innerHeight) {
+    // no photo to carry: the new page is there at once, then fades up
+    const first = !cur;
+    show();
+    if (!first && !still) (home.hidden ? view : home).animate([{ opacity: 0.25 }, { opacity: 1 }], 200);
+    return;
+  }
+  start.style.viewTransitionName = 'photo';
+  let end;
+  const t = document.startViewTransition(() => {
+    start.style.viewTransitionName = '';
+    show();
+    end = a ? $('.gal figure') : pick(b)?.closest('.card').querySelector('.ph');
+    const box = end?.getBoundingClientRect();
+    if (box && box.bottom > 0 && box.top < innerHeight) end.style.viewTransitionName = 'photo';
+  });
+  t.ready.catch(() => {});
+  t.finished.finally(() => end && (end.style.viewTransitionName = ''));
+}
+function show() {
   const h = location.hash.slice(1) || 'home',
     a = /^(space|visit)-(HS-\d+)$/.exec(h),
     onHome = h === 'home' || (!ROUTES[h] && !a && home.querySelector('#' + CSS.escape(h)));
@@ -105,6 +139,7 @@ document.addEventListener('click', (e) => {
   const l = e.target.closest('a[href^="#"]');
   if (l) {
     route.pop = false;
+    from = l.closest('.card')?.querySelector('.ph') || null;
     if (l.hash === location.hash) {
       e.preventDefault();
       route();
@@ -120,6 +155,7 @@ document.addEventListener('click', (e) => {
       $$(`[data-save="${id}"]`).forEach((b) => {
         b.setAttribute('aria-pressed', on);
         b.textContent = on ? 'Saved' : 'Save';
+        b.classList.toggle('just', on);
       });
       toast(on ? 'Saved.' : 'Removed.', on ? ['Compare', '#saved'] : null);
     }
@@ -182,16 +218,16 @@ $$('[data-words]').forEach(
 );
 const words = $$('#say span'),
   cks = $$('.ck'),
+  tapes = $$('.see [data-m]'),
   lead = $('#lead'),
   arr = $('#arrive'),
-  veil = $('.veil'),
   stE = $('#arr-stamp'),
   cl = (v) => Math.min(1, Math.max(0, v));
 let ly = 0;
 function onScroll() {
   const y = scrollY,
     H = innerHeight;
-  bar.classList.toggle('solid', y > 60 && ((!!cur && cur !== 'home') || y > H * 3.2));
+  bar.classList.toggle('solid', y > 60 && ((!!cur && cur !== 'home') || y > H * 2.8));
   bar.classList.toggle('away', y > ly && y > 220 && !menu.classList.contains('open'));
   ly = y;
   const f = $('#giant').getBoundingClientRect();
@@ -208,9 +244,13 @@ function onScroll() {
   const b = $('#say p').getBoundingClientRect(),
     q = cl((H * 0.86 - b.top) / (b.height + H * 0.3)) * words.length;
   words.forEach((w, i) => w.style.setProperty('--o', cl(q - i)));
-  cks.forEach((c) => {
-    const t = c.parentElement.getBoundingClientRect().top + cks.indexOf(c) * c.offsetHeight;
-    c.style.setProperty('--p', 1 - (1 - cl((H * 0.95 - t) / (H * 0.72))) ** 2);
+  cks.forEach((c, i) => {
+    const t = c.parentElement.getBoundingClientRect().top + i * c.offsetHeight;
+    const p = 1 - (1 - cl((H * 0.95 - t) / (H * 0.72))) ** 2;
+    c.style.setProperty('--p', p);
+    if (i < cks.length - 1)
+      c.style.setProperty('--q', cl((H - t - c.offsetHeight) / Math.max(1, c.offsetHeight * 0.9)));
+    if (i === 2) tapes.forEach((x) => (x.textContent = (x.dataset.m * p).toFixed(1) + x.dataset.w));
   });
 }
 addEventListener('scroll', onScroll, { passive: true });
@@ -228,7 +268,7 @@ const SAMPLE = {
 // 3D only where the device can take it. The site is complete without it.
 $('#still').innerHTML = mark(400, false);
 // Where the logo may stand on the first screen: above the words on an upright window, beside them otherwise.
-let spot;
+let spot, mark_; // where the dated stamp will land
 function place() {
   const g = $('#gate .pin-v').getBoundingClientRect(),
     W = g.width,
@@ -251,6 +291,9 @@ function place() {
     y: (box[1] + box[3]) / 2,
     size: Math.max(0, Math.min(w * 0.8, h * 0.86, H * 0.68)),
   };
+  const t = stE.getBoundingClientRect(),
+    size = parseFloat(getComputedStyle(stE.firstElementChild || stE).width) || t.width;
+  mark_ = { x: t.left + t.width / 2 - g.left, y: t.top + t.height / 2 - g.top, size };
   const s = $('#still').style;
   s.left = spot.x + 'px';
   s.top = spot.y + 'px';
@@ -274,12 +317,11 @@ function onP(p) {
   lead.style.opacity = 1 - cl((p - 0.06) / 0.16);
   lead.style.visibility = p > 0.24 ? 'hidden' : 'visible';
   lead.style.translate = `0 ${-p * 160}px`;
-  const a = cl((p - 0.8) / 0.1),
-    s = cl((p - 0.86) / 0.07);
+  const a = cl((p - 0.78) / 0.1),
+    s = cl((p - 0.88) / 0.035);
   arr.style.visibility = a > 0 ? 'visible' : 'hidden';
   arr.style.opacity = a;
-  veil.style.opacity = cl((p - 0.66) / 0.2);
-  stE.style.transform = `rotate(${(1 - s) * -14}deg) scale(${1 + (1 - s) * 1.1})`;
+  stE.style.transform = `scale(${1 + (1 - s) * 0.16})`;
   stE.style.opacity = s;
   bar.style.color = p > 0.7 && p < 0.999 && cur === 'home' ? '#fff' : '';
   bar.classList.toggle('on-dark', p > 0.7 && p < 0.999 && cur === 'home');
@@ -299,6 +341,7 @@ if (!document.documentElement.classList.contains('nogl')) {
             c.add('nogl');
           },
           () => spot || (place(), spot),
+          () => mark_ || (place(), mark_),
         ),
       )
       .catch(() => document.documentElement.classList.add('nogl'));
@@ -310,7 +353,9 @@ if (!document.documentElement.classList.contains('nogl')) {
       (e) => {
         if (e[0].isIntersecting) {
           ob.disconnect();
-          import('./block.js').then((m) => m.block(bh, { ...SAMPLE, spin: true })).catch(() => {});
+          import('./block.js')
+            .then((m) => m.block(bh, { ...SAMPLE, spin: true, month: true }))
+            .catch(() => {});
         }
       },
       { rootMargin: '400px' },

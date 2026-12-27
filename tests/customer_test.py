@@ -15,6 +15,10 @@ with sync_playwright() as p:
         g.on('pageerror',lambda e:ERR.append(str(e))); g.on('console',lambda m:m.type=='error' and ERR.append(m.text)); return c,g
     def go(g,h,t=250): g.evaluate(f"location.hash='#{h}'"); g.wait_for_timeout(t)
     tx=lambda g,s:g.locator(s).first.inner_text()
+    print('\n== 0. Menu, documents, owner fee'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1200); g.click('#menuB'); g.wait_for_timeout(800); g.click('.m-row > a >> nth=0'); g.wait_for_timeout(700); ok('menu: second panel shows three photos',g.locator('.m-set:visible .tile.photo').count()==3); g.click('.tile:has-text("Offices"):visible >> nth=0'); g.wait_for_timeout(700); ok('Offices tile opens only offices',tx(g,'#cnt')=='2 spaces' and g.locator('#menu.open').count()==0,tx(g,'#cnt'))
+    go(g,'own',600); f=g.locator('#c-rent'); f.click(); f.press('Control+a'); f.press_sequentially('250000'); ok('owner types the rent, commas appear',f.input_value()=='250,000' and tx(g,'#c-out')=='KSh 250,000',f.input_value()+' / '+tx(g,'#c-out')); g.click('#c-seg button >> nth=1'); ok('short lease costs half',tx(g,'#c-out')=='KSh 125,000',tx(g,'#c-out')); f.fill('abc'); ok('letters are ignored',tx(g,'#c-out')=='KSh 0' and f.input_value()=='',tx(g,'#c-out'))
+    ok('documents say they are samples',g.locator('#checks img[alt*="not real"]').count()==3)
+    g.evaluate("document.querySelector('#now').scrollIntoView()"); g.wait_for_timeout(500); g.mouse.wheel(0,-150); g.wait_for_timeout(700); k=g.evaluate("getComputedStyle(document.querySelector('#bar .act')).color"); ok('header words are dark on white after the opening',k=='rgb(20, 18, 26)',k); c.close()
     print('\n== 1. A business looks for a godown'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1500)
     ok('home opens with headline','really there' in tx(g,'h1'),tx(g,'h1').replace('\n',' '))
     g.select_option('#s-type','Godown'); g.click('#seek .btn'); g.wait_for_timeout(300)

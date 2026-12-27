@@ -1,8 +1,9 @@
 import { reset, prop, liveProps, toggleSave, isSaved, AREAS, ksh } from './store.js';
-import { $, $$, mark, lockup, toast } from './ui.js';
+import { $, $$, mark, lockup, toast, wa } from './ui.js';
 import { card, title, stampOf } from './card.js';
 import { G } from './logo.js';
-import { VORA, RENT } from './config.js';
+import { VORA, RENT, WHATSAPP } from './config.js';
+import { nav } from './nav.js';
 import * as S from './pages.js';
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches,
   home = $('#home'),
@@ -10,26 +11,60 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches,
   bar = $('#bar'),
   menu = $('#menu');
 // header, menu, footer
-const LINKS = [
-    ['#find', 'Find a space'],
-    ['#saved', 'Saved'],
-    ['#own', 'For owners'],
-    [RENT, 'Halisi Rent'],
+const { open: openMenu, isOpen } = nav({
+  bar,
+  menu,
+  logo: { name: 'Halisi Spaces', svg: lockup('spaces', 30) },
+  mark: mark(400, false),
+  action: ['List your space', '#list'],
+  rows: [
+    [
+      'Find a space',
+      '#find',
+      [
+        { img: 'img/godown-a-m.jpg', title: 'Godowns', href: '#find-Godown' },
+        { img: 'img/office-a-m.jpg', title: 'Offices', href: '#find-Office' },
+        { img: 'img/shop-m.jpg', title: 'Shops', href: '#find-Shop' },
+      ],
+    ],
+    ['How we check', '#checks'],
+    [
+      'For owners',
+      '#own',
+      [
+        { img: 'img/office-c-m.jpg', title: 'List your space, free', href: '#list' },
+        {
+          links: [
+            ['What it costs', '#own'],
+            ['Owner portal', '#owner'],
+            ['How we check', '#checks'],
+          ],
+        },
+        { img: 'img/bays-m.jpg', title: 'Already have tenants? Halisi Rent', href: RENT },
+      ],
+    ],
+    ['Saved', '#saved'],
   ],
-  nav = LINKS.map((l) => `<a href="${l[0]}">${l[1]}</a>`).join('');
-bar.innerHTML = `<a href="#home" aria-label="Halisi Spaces, home">${lockup('spaces', 30)}</a><nav aria-label="Main">${nav}</nav><a class="btn s" href="#list">List your space</a><button id="menuB" aria-haspopup="dialog">Menu</button>`;
-menu.innerHTML = `<header><a href="#home">${lockup('spaces', 30)}</a><button class="link" id="menuX">Close</button></header><nav>${nav}</nav><a class="btn" href="#list">List your space</a>`;
+  small: [
+    ['Private shortlist', '#shortlist'],
+    ['Halisi Rent', RENT],
+    ['Privacy', '#privacy'],
+  ],
+  contact: {
+    img: 'img/nairobi-m.jpg',
+    title: 'Talk to us',
+    text: 'Ask anything on WhatsApp',
+    href: wa('Hello Halisi, I have a question.'),
+  },
+});
 $$('[data-rent]').forEach((a) => (a.href = RENT));
-const openMenu = (o) => {
-  menu.classList.toggle('open', o);
-  document.body.style.overflow = o ? 'hidden' : '';
-  $('main').inert = $('#foot').inert = o;
-  (o ? $('#menuX') : $('#menuB'))?.focus();
-};
-const W = G.wordW;
+const W = G.wordW,
+  shot = (n, t) =>
+    `<a class="tile photo" href="#find-${t}"><img src="img/${n}-m.jpg" srcset="img/${n}-m.jpg 720w, img/${n}.jpg 1290w" sizes="(max-width: 620px) 100vw, 33vw" alt="" loading="lazy"><b>${t}s</b></a>`;
 $('#foot').innerHTML =
-  `<div class="wrap go"><h2>See it for real.</h2><div><a class="btn" href="#find">Find a space</a><a class="btn q" href="#shortlist">Ask for a private shortlist</a></div></div>
-<div class="wrap cols"><div><p>Seen. Checked. Dated. Offices, godowns and shops in Nairobi, from people who went there first.</p></div><div><h3>Spaces</h3><a href="#find">Find a space</a><a href="#saved">Saved</a><a href="#shortlist">Private shortlist</a><a href="#list">List your space</a></div><div><h3>Inside</h3><a href="#owner">Owner portal</a><a href="#team">Team checks</a><button id="rst">Reset samples</button></div><div><h3>Halisi</h3><a href="${RENT}">Halisi Rent</a><a href="#privacy">Privacy</a></div></div>
+  `<div class="wrap go"><h2>Come and see it.</h2><div><a class="btn" href="#find">Find a space</a><a class="btn q" href="#shortlist">Ask for a private shortlist</a></div></div>
+<div class="wrap pics">${shot('godown-b', 'Godown')}${shot('office-c', 'Office')}${shot('shop', 'Shop')}</div>
+<div class="wrap cols"><div><p>Offices, godowns and shops in Nairobi. We visit each one before you see it.</p><p class="say"><a href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">Call</a></p></div><div><h3>Spaces</h3><a href="#find">Find a space</a><a href="#saved">Saved</a><a href="#shortlist">Private shortlist</a><a href="#checks">How we check</a></div><div><h3>Owners</h3><a href="#list">List your space</a><a href="#owner">Owner portal</a><a href="#team">Team checks</a><button id="rst">Reset samples</button></div><div><h3>Halisi</h3><a href="${RENT}">Halisi Rent</a><a href="#privacy">Privacy</a></div></div>
 <svg id="giant" viewBox="0 -78 ${W + 86} 80" role="img" aria-label="Halisi"><defs><clipPath id="gc"><path transform="translate(86 0)" d="${G.word}"/><path transform="translate(-3.8 -77.4) scale(1.27)" d="${G.posts}"/></clipPath></defs><image id="gimg" href="img/jacaranda.jpg" x="-10" y="-190" width="${W + 110}" height="${(W + 110) * 0.665}" preserveAspectRatio="xMidYMid slice" clip-path="url(#gc)"/><path id="gb" fill="#fff" d="${G.beacon}" transform="translate(-3.8 -77.4) scale(1.27)"/></svg>
 <div class="wrap end"><a href="${VORA}" target="_blank" rel="noopener" id="vora">Halisi is made by Vora</a><span>Preview. Listings, names and amounts are samples, with stock photos from Unsplash.</span></div>`;
 // routes
@@ -98,13 +133,20 @@ function route() {
   t.finished.finally(() => end && (end.style.viewTransitionName = ''));
 }
 function show() {
-  const h = location.hash.slice(1) || 'home',
-    a = /^(space|visit)-(HS-\d+)$/.exec(h),
+  let h = location.hash.slice(1) || 'home';
+  // a link such as #find-Office opens the list with that kind chosen
+  const kind = /^find-(Office|Godown|Shop)$/.exec(h)?.[1];
+  if (kind) {
+    S.setFilter({ type: kind, area: '' });
+    history.replaceState(null, '', '#find');
+    h = 'find';
+  }
+  const a = /^(space|visit)-(HS-\d+)$/.exec(h),
     onHome = h === 'home' || (!ROUTES[h] && !a && home.querySelector('#' + CSS.escape(h)));
   pos[cur] = scrollY;
   const back = route.pop;
   route.pop = false;
-  if (menu.classList.contains('open')) openMenu(false);
+  if (isOpen()) openMenu(false, false);
   view.onclick = view.onchange = null;
   home.hidden = !onHome;
   view.classList.remove('in');
@@ -127,7 +169,7 @@ function show() {
     if (!same) scrollTo(0, back ? pos[h] || 0 : 0);
     if (cur) view.focus({ preventScroll: true });
   }
-  $$('#bar nav a').forEach((x) => x.toggleAttribute('aria-current', x.hash === '#' + h));
+  $$('#menu nav a').forEach((x) => x.toggleAttribute('aria-current', x.hash === '#' + h));
   cur = h;
   onScroll();
 }
@@ -160,16 +202,11 @@ document.addEventListener('click', (e) => {
       toast(on ? 'Saved.' : 'Removed.', on ? ['Compare', '#saved'] : null);
     }
   }
-  if (e.target.id === 'menuB') openMenu(true);
-  if (e.target.id === 'menuX') openMenu(false);
   if (e.target.id === 'rst') {
     reset();
     route();
     toast('Sample data is back to the start.');
   }
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && menu.classList.contains('open')) openMenu(false);
 });
 // home
 function feat() {
@@ -194,14 +231,22 @@ $('#seek').onsubmit = (e) => {
   location.hash = '#find';
 };
 const calc = () => {
-  const r = +$('#c-rent').value,
+  const f = $('#c-rent'),
+    r = Math.min(99999999, +f.value.replace(/\D/g, '') || 0),
     k = +$('#c-seg [aria-pressed=true]').dataset.v;
-  $('#c-now').textContent = ksh(r);
   $('#c-out').textContent = ksh(r * k);
-  $('#c-why').textContent =
-    k === 1 ? 'One month’s rent. Nothing if nobody signs.' : 'Half a month’s rent. Nothing if nobody signs.';
 };
-$('#c-rent').oninput = calc;
+// commas appear while you type, and the cursor stays where it was
+$('#c-rent').oninput = (e) => {
+  const f = e.target,
+    after = f.value.slice(f.selectionStart).replace(/\D/g, '').length,
+    d = f.value.replace(/\D/g, '').slice(0, 8);
+  f.value = d ? (+d).toLocaleString('en-KE') : '';
+  let at = f.value.length;
+  for (let n = after; n > 0 && at > 0; at--) if (/\d/.test(f.value[at - 1])) n--;
+  f.setSelectionRange(at, at);
+  calc();
+};
 $('#c-seg').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -227,8 +272,13 @@ let ly = 0;
 function onScroll() {
   const y = scrollY,
     H = innerHeight;
+  // the pinned opening is over, or we are on another page: the header is on white again
+  if (home.hidden || $('#gate').getBoundingClientRect().bottom < 80) {
+    bar.style.color = '';
+    bar.classList.remove('on-dark');
+  }
   bar.classList.toggle('solid', y > 60 && ((!!cur && cur !== 'home') || y > H * 2.8));
-  bar.classList.toggle('away', y > ly && y > 220 && !menu.classList.contains('open'));
+  bar.classList.toggle('away', y > ly && y > 220 && !isOpen());
   ly = y;
   const f = $('#giant').getBoundingClientRect();
   if (f.top < H + 60) {
@@ -258,10 +308,13 @@ addEventListener('resize', onScroll);
 // a small sample building for the Halisi Rent section
 const SAMPLE = {
   floors: 3,
-  per: 8,
+  per: 6,
+  mode: 'Sunny',
+  words: false,
+  calm: true,
   status: (u) => u.s,
-  units: Array.from({ length: 24 }, (_, i) => ({
-    id: 'ABC'[i >> 3] + ((i % 8) + 1),
+  units: Array.from({ length: 18 }, (_, i) => ({
+    id: 'ABC'[Math.floor(i / 6)] + ((i % 6) + 1),
     s: { 5: 'owing', 12: 'part', 10: 'empty', 19: 'empty', 22: 'owing' }[i] || 'paid',
   })),
 };
@@ -323,8 +376,9 @@ function onP(p) {
   arr.style.opacity = a;
   stE.style.transform = `scale(${1 + (1 - s) * 0.16})`;
   stE.style.opacity = s;
-  bar.style.color = p > 0.7 && p < 0.999 && cur === 'home' ? '#fff' : '';
-  bar.classList.toggle('on-dark', p > 0.7 && p < 0.999 && cur === 'home');
+  const dark = p > 0.7 && !home.hidden && $('#gate').getBoundingClientRect().bottom > 80;
+  bar.style.color = dark ? '#fff' : '';
+  bar.classList.toggle('on-dark', dark);
 }
 route();
 if (!document.documentElement.classList.contains('nogl')) {

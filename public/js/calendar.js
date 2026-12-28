@@ -24,7 +24,7 @@ export { clock };
 const TONE = { new: 'wait', yes: 'sure', done: 'came', no: 'off', missed: 'off' };
 const WORDS = { wait: 'Waiting for you', sure: 'Confirmed', came: 'Came' };
 const note = (r, st = '') =>
-  `<button class="nt ${TONE[r.status]}" data-view="${r.id}" ${st}><b>${esc(r.name)}</b><span>${clock(hourOf(r))}${prop(r.prop) ? ', ' + esc(title(prop(r.prop))) : ''}</span></button>`;
+  `<button class="nt ${TONE[r.status]}" data-view="${r.id}" ${st} title="${esc([r.name, clock(hourOf(r)), prop(r.prop) && title(prop(r.prop))].filter(Boolean).join(', '))}"><b>${esc(r.name)}</b><span>${clock(hourOf(r))}</span></button>`;
 const on = (l, d) =>
   l
     .filter((r) => dateOf(r) === d && !['no', 'missed'].includes(r.status))

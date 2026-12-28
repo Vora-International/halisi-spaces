@@ -270,17 +270,12 @@
 }
 .nt b {
   display: block;
-  overflow: hidden;
   font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .nt span {
   display: block;
-  overflow: hidden;
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .nt.wait {
   background: #ffeab0;
@@ -384,7 +379,7 @@
   border-radius: 12px 0 0;
   background: rgba(255, 255, 255, 0.85);
   color: var(--mute);
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: none;
 }
 .sp .btn + .btn,

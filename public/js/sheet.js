@@ -16,7 +16,7 @@ const DESK = {
       ['template', 85, 62, 20, 7],
     ],
   },
-  word: { ms: 2600, pen: 17, rest: [92, 90], lie: [] },
+  word: { ms: 2600, pen: 17, rest: [80, 90], lie: [] },
   hero: { ms: 1750, pen: 17, rest: [62.6, 13.6], lie: [] },
   sun: { ms: 2400, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
 };

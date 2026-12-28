@@ -681,9 +681,6 @@
     0 0 0 3px var(--paper),
     0 0 0 6px var(--jac);
 }
-.kinds :checked + span img {
-  scale: 1.07;
-}
 .kinds :focus-visible + span,
 .pick2 :focus-visible + span {
   outline: 3px solid var(--ink);
@@ -1112,6 +1109,11 @@
     width: calc(100% - 20px);
   }
 }
+@media (max-width: 380px) {
+  #foot nav {
+    gap: 8px 20px;
+  }
+}
 @media (max-width: 350px) {
   #foot nav {
     grid-template-columns: auto auto;
@@ -1125,7 +1127,7 @@
 }
 .fan {
   position: absolute;
-  inset: 0;
+  inset: 0 2.5% 0 0;
 }
 .fan .snap.tall {
   width: 41%;

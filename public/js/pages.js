@@ -70,7 +70,7 @@ function map(l) {
 }
 export function find(v) {
   const areas = [...new Set(liveProps().map((p) => p.area))].sort();
-  v.innerHTML = `<div class="top"><div><h1 id="cnt"></h1><p class="mute">These are samples while we prepare our first visits. Real spaces replace them one by one.</p></div><a class="link" href="#shortlist">Ask for a private shortlist</a></div>
+  v.innerHTML = `<div class="top"><div><h1 id="cnt"></h1><p class="mute"><span id="kind"></span> These are samples while we prepare our first visits. Real spaces replace them one by one.</p></div><a class="link" href="#shortlist">Ask for a private shortlist</a></div>
  <div class="filters"><div class="f"><span class="lab">Type</span>${seg('type', [
    ['', 'All'],
    ['Office', 'Office'],
@@ -99,6 +99,8 @@ export function find(v) {
   const draw = () => {
     const l = results();
     $('#cnt').textContent = l.length === 1 ? '1 space' : l.length + ' spaces';
+    $('#kind').textContent =
+      `${F.type ? F.type + 's' : 'Offices, godowns and shops'} to let in ${F.area || 'Nairobi'}.`;
     reflow(
       $('#res'),
       () =>

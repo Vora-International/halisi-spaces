@@ -9,6 +9,8 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
   '.css': 'text/css',
+  '.xml': 'application/xml',
+  '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
@@ -19,7 +21,10 @@ const port = Number(process.env.PORT || 3000);
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
+  // /offices opens offices.html, the same as on Vercel
+  const file = normalize(
+    join(root, path.endsWith('/') ? path + 'index.html' : extname(path) ? path : path + '.html'),
+  );
   for (const r of rules)
     if (new RegExp('^' + r.source + '$').test(path)) for (const h of r.headers) res.setHeader(h.key, h.value);
   try {

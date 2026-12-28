@@ -16,7 +16,7 @@ export const pic = (k, sizes = '100vw', eager) =>
     ? ''
     : k.startsWith('data:')
       ? `<img src="${esc(k)}" alt="Photo from the site visit">`
-      : `<img src="img/${esc(k)}.jpg" srcset="img/${esc(k)}-m.jpg 720w, img/${esc(k)}.jpg 1300w" sizes="${sizes}" alt="${ALT[k] || ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+      : `<img src="img/${esc(k)}.webp" srcset="img/${esc(k)}-m.webp 720w, img/${esc(k)}.webp 1300w" sizes="${sizes}" alt="${ALT[k] || ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 export const none = `<div style="display:grid;place-items:center;height:100%;padding:20px;text-align:center" class="mute">Photos come after<br>our site visit</div>`;
 export const title = (p) => `${p.type}, ${p.area}`;
 export const freeText = (p) =>

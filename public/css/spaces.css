@@ -1079,3 +1079,37 @@
     font-size: 15px;
   }
 }
+
+/* round corners, to match the front page */
+.card .ph,
+.maparea,
+.cmp img,
+.prop > img {
+  border-radius: 20px;
+}
+.card .chip,
+.gal figcaption {
+  left: 12px;
+  bottom: 12px;
+  border-radius: 10px;
+}
+.gal {
+  gap: 12px;
+}
+.gal figure,
+.report,
+.job,
+.ask {
+  border-radius: var(--r);
+}
+.gal button:focus-visible {
+  border-radius: var(--r);
+}
+.job,
+.thumbs img,
+.thumbs label {
+  border-radius: 16px;
+}
+.days span {
+  border-radius: 10px;
+}

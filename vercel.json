@@ -4,6 +4,8 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "public",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -27,7 +29,7 @@
       ]
     },
     {
-      "source": "/(fonts|vendor)/(.*)",
+      "source": "/fonts/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

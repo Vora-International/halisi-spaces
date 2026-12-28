@@ -593,9 +593,9 @@ button.row:hover {
   color: var(--ink);
   font-size: 14px;
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding-block: 8px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 /* numbers */
 .big {
@@ -1003,5 +1003,23 @@ button.row:hover {
     background: var(--ink);
     color: #fff;
     font-size: 13px;
+  }
+}
+
+#ohead .who {
+  flex: none;
+}
+@media (max-width: 370px) {
+  .row > .spark {
+    display: none;
+  }
+  .funnel {
+    gap: 6px;
+  }
+  .funnel div {
+    padding: 16px 10px;
+  }
+  #ohead .lockup {
+    height: 19px;
   }
 }

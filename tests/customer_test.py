@@ -57,7 +57,7 @@ with sync_playwright() as p:
     g.select_option('#f-area','Ruiru'); ok('area filter',tx(g,'#cnt')=='1 space',tx(g,'#cnt')); g.select_option('#f-area','')
     g.click('[data-f=map][data-v=true]'); ok('map shows every space',g.locator('a.pin').count()==6,str(g.locator('a.pin').count())+' pins')
     g.locator('.maplist a',has_text='Westlands').click(); g.wait_for_timeout(300); ok('map list opens the space',tx(g,'#view h1')=='Office, Westlands',tx(g,'#view h1'))
-    go(g,'space-HS-0142'); t=tx(g,'aside'); ok('all-in cost adds up (390,000 + 24,000)','414,000' in t); ok('deposit is left to the lease','Agreed in the lease' in t and '1,194,000' not in t)
+    go(g,'space-HS-0142'); t=tx(g,'aside'); ok('all-in cost adds up (390,000 + 24,000)','414,000' in t); ok('deposit is left to the lease','In the lease' in t and '1,194,000' not in t)
     ids=g.evaluate("[...document.querySelectorAll('[id]')].map(e=>e.id)"); ok('no two things share a name',len(ids)==len(set(ids)))
     g.click('.shot'); g.wait_for_timeout(600); ok('photo opens large',g.is_visible('.viewer img') and tx(g,'.viewer .v-top span')=='1 of 2',tx(g,'.viewer .v-top span')); g.click('.viewer [data-go="1"]'); ok('next photo',tx(g,'.viewer .v-top span')=='2 of 2'); g.keyboard.press('ArrowRight'); ok('goes round to the first',tx(g,'.viewer .v-top span')=='1 of 2'); g.keyboard.press('Escape'); g.wait_for_timeout(200); ok('Escape closes it and returns to the photo',g.locator('.viewer').count()==0 and g.evaluate("document.activeElement.classList.contains('shot')"))
     g.click('[data-to="plan-h"]'); g.wait_for_timeout(900); ok('floor plan tile goes to the plan',g.evaluate("(()=>{const r=document.querySelector('#plan-h').getBoundingClientRect();return r.top>0&&r.top<innerHeight})()"))

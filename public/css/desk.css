@@ -174,8 +174,9 @@
   overflow-wrap: anywhere;
 }
 .plain {
-  min-height: 0;
-  padding: 2px 0;
+  min-height: 40px;
+  margin: -7px 0 -9px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--mute);
@@ -767,10 +768,8 @@ a.row {
   .lanes {
     display: flex;
     gap: 6px;
-    margin: 0 -16px 18px;
-    padding: 0 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
   }
   .lanes button {
     display: flex;

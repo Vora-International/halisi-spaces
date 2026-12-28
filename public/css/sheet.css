@@ -260,6 +260,10 @@ body {
 @media (max-width: 370px) {
   #seek b {
     font-size: 15px;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.04em;
+  }
+  #seek {
+    gap: 8px;
+    padding-left: 14px;
   }
 }

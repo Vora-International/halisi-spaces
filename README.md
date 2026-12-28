@@ -27,7 +27,8 @@ There is no build step. What is in `public/` is what goes live. Every push to `m
 | `public/js/app.js` | Footer, page switching, search, fee calculator |
 | `public/js/home.js` | Front page motion: phone, sideways words, line, numbers, row |
 | `public/js/nav.js` | Header links, panel, phone menu |
-| `scripts/screens.py` | Retakes the two phone pictures from the real site. Run it after a design change. |
+| `scripts/drawing.py` | Draws the front building: `pip install shapely`, then `python3 scripts/drawing.py` |
+| `public/css/phone.css` | The live screens inside the two phones |
 | `public/css/` | `base` (shared), `spaces` (pages), `home` |
 | `tests/customer_test.py` | The customer test |
 
@@ -40,5 +41,5 @@ There is no build step. What is in `public/` is what goes live. Every push to `m
 
 ## Credits
 
-Schibsted Grotesk and Geist Mono (SIL Open Font License). Photos from Unsplash, front building by Julian Hochgesang (Unsplash License).
+Schibsted Grotesk and Geist Mono (SIL Open Font License). Photos from Unsplash (Unsplash License). The front building is our own drawing, made by `scripts/drawing.py`.
 The Halisi name, logo and code belong to Vora. All rights reserved.

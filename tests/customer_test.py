@@ -1,7 +1,7 @@
 """Customer test. Drives the real site in a real browser and prints PASS or FAIL for every step.
 Needs: pip install playwright && playwright install chromium. Start the site first with: npm start
 Run: python3 tests/customer_test.py [address]"""
-import os,sys,time
+import json, os,sys,time
 from playwright.sync_api import sync_playwright
 U=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3000/'
 R=[];ERR=[]
@@ -19,16 +19,25 @@ with sync_playwright() as p:
     g.focus('[data-drop="2"]'); g.keyboard.press('Enter'); g.keyboard.press('Tab'); ok('keyboard: Tab goes into the panel',g.evaluate("document.activeElement.closest('#drop')!==null")); g.keyboard.press('Escape'); ok('Escape closes the panel and goes back to its button',g.locator('#drop.on').count()==0 and g.evaluate("document.activeElement.dataset.drop")=='2')
     go(g,'home',900); pos=lambda: g.evaluate("[document.querySelector('#slide').getBoundingClientRect().left,document.querySelector('#ph1').getBoundingClientRect().top]")
     a=pos(); g.evaluate("scrollTo(0,innerHeight*1.2)"); g.wait_for_timeout(1200); b1=pos(); ok('scrolling lifts the phone and slides the big words left',b1[0]<a[0]-400 and b1[1]<a[1]-200,f'{a} to {b1}'); g.evaluate("scrollTo(0,0)"); g.wait_for_timeout(1200); a2=pos(); ok('scrolling back puts them back',abs(a2[0]-a[0])<2 and abs(a2[1]-a[1])<2)
-    g.evaluate("document.querySelector('#facts').scrollIntoView()"); g.wait_for_timeout(2400); n=g.evaluate("[...document.querySelectorAll('#facts dd')].map(e=>e.textContent).join()"); ok('numbers count up to the true figures',n=='3,90,0,1',n)
+    g.evaluate("document.querySelector('#facts').scrollIntoView()"); g.wait_for_timeout(2400); n=g.evaluate("[...document.querySelectorAll('#facts dd')].map(e=>e.textContent).join()"); ok('numbers count up to the true figures',n=='3,90,1',n)
     g.evaluate("document.querySelector('#now').scrollIntoView()"); g.wait_for_timeout(900); ok('back arrow is off at the start',g.is_disabled('[data-row="-1"]')); g.click('[data-row="1"]'); g.wait_for_timeout(900); ok('arrow moves the row of spaces',g.evaluate("document.querySelector('#feat').scrollLeft")>200 and g.is_enabled('[data-row="-1"]'))
-    go(g,'own',600); f=g.locator('#c-rent'); f.click(); f.press('Control+a'); f.press_sequentially('250000'); ok('owner types the rent, commas appear',f.input_value()=='250,000' and tx(g,'#c-out')=='KSh 250,000',f.input_value()+' / '+tx(g,'#c-out')); g.click('#c-seg button >> nth=1'); ok('short lease costs half',tx(g,'#c-out')=='KSh 125,000',tx(g,'#c-out')); f.fill('abc'); ok('letters are ignored',tx(g,'#c-out')=='KSh 0' and f.input_value()=='',tx(g,'#c-out'))
+    ok('no zero, no rent cards on the front page',g.locator('#home .calc, #home [data-rent]').count()==0 and '0' not in g.evaluate("[...document.querySelectorAll('#facts dd')].map(e=>e.textContent)"))
+    g.evaluate("document.querySelector('#facts').scrollIntoView()"); g.wait_for_timeout(900); old=tx(g,'#pick'); g.click('#town button >> nth=2'); g.wait_for_timeout(300); new=tx(g,'#pick'); ok('map phone: tapping a pin changes the card',old!=new,new.replace('\n',' ')); g.click('#pick'); g.wait_for_timeout(700); ok('map phone: the card opens that space','#space-HS-' in g.url,g.url[-14:]); go(g,'home',700)
+    st=lambda y:(g.evaluate(f"scrollTo(0,innerHeight*{y})"),g.wait_for_timeout(1500),g.evaluate("getComputedStyle(document.querySelector('#ph1 .scr')).getPropertyValue('--t')"))[2]; q=[float(st(y)) for y in (.9,1.5,2.3)]; ok('phone goes through its three screens as you scroll',q==[0,1,2],q); ok('all three checks end ticked',g.locator('.s3 li.ok').count()==3)
+    go(g,'list',600); f=g.locator('#l-rent'); f.click(); f.press_sequentially('250000'); ok('owner types the rent and sees the fee, half for a short lease','KSh 250,000' in tx(g,'#l-fee') and 'KSh 125,000' in tx(g,'#l-fee'),tx(g,'#l-fee')); f.fill('abc'); ok('letters give no wrong fee','KSh' not in tx(g,'#l-fee')); f.fill(''); go(g,'home',700)
     ok('documents say they are samples',g.locator('#checks img[alt*="not real"]').count()==3)
     g.evaluate("document.querySelector('#now').scrollIntoView()"); g.wait_for_timeout(500); g.mouse.wheel(0,-150); g.wait_for_timeout(700); k=g.evaluate("getComputedStyle(document.querySelector('#bar nav a')).color"); ok('header words are dark on white after the opening',k=='rgb(20, 18, 26)',k); c.close()
+    for w,h in ((360,740),(390,844),(980,1850),(1440,900)):
+        c,g=ctx(w,h); g.goto(U); g.wait_for_timeout(900); on=g.evaluate("[...document.querySelectorAll('#bar > *')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const r=e.getBoundingClientRect(),x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>20&&e.contains(x)||e.tagName==='NAV'})")
+        gap=g.evaluate("(()=>{let m=0;const s=[...document.querySelectorAll('#home > section')];s.slice(2).forEach((e,i)=>{const a=Math.max(...[...s[i+1].children].map(x=>x.getBoundingClientRect().bottom)),b=Math.min(...[...e.children].map(x=>x.getBoundingClientRect().top));m=Math.max(m,b-a)});return m})()")
+        ok(f'{w} x {h}: header is all there, no gap between sections over 260 px',on and gap<=260,f'largest gap {gap:.0f} px'); c.close()
     print('\n== 0b. Pages for Google'); seen_t=set()
     for path,word,n in [('','Business space',None),('offices','2 spaces',2),('godowns','3 spaces',3),('shops','1 space',1)]:
         c,g=ctx(); g.goto(U+path); g.wait_for_timeout(700); t=g.title(); d=g.get_attribute('meta[name=description]','content'); k=g.get_attribute('link[rel=canonical]','href'); vis=g.evaluate("[...document.querySelectorAll('h1')].filter(e=>e.offsetParent).map(e=>e.innerText.replace(/\\s+/g,' '))")
         ok(f'/{path}: own title, description, address and one heading',t not in seen_t and 30<=len(t)<=65 and 90<=len(d)<=160 and k=='https://halisi-spaces.vercel.app/'+path and len(vis)==1 and vis[0].startswith(word),f'{t} ({len(t)}, {len(d)}) {vis}'); seen_t.add(t); ok(f'/{path}: every picture has a description or is marked as decoration',g.evaluate("[...document.images].every(i=>i.hasAttribute('alt'))")); c.close()
-    c,g=ctx(); r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the four pages',r.ok and r.text().count('<loc>')==4); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi-spaces.vercel.app/sitemap.xml' in r.text()); c.close()
+    c,g=ctx()
+    core=json.loads(__import__('subprocess').run(['node','-e',"const s=require('fs').readFileSync('public/sw.js','utf8');console.log(JSON.stringify(eval(s.match(/CORE=(\\[.*?\\]);/s)[1])))"],capture_output=True,text=True).stdout); bad=[f for f in core if core.count(f)>1 or not g.request.get(U+f).ok]; ok('offline list: every file is there, none twice',not bad,f'{len(core)} files {bad}')
+    r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the four pages',r.ok and r.text().count('<loc>')==4); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi-spaces.vercel.app/sitemap.xml' in r.text()); c.close()
     print('\n== 1. A business looks for a godown'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1500)
     ok('home opens with headline','really there' in tx(g,'h1'),tx(g,'h1').replace('\n',' '))
     g.select_option('#s-type','Godown'); g.click('#seek .btn'); g.wait_for_timeout(300)

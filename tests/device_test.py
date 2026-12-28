@@ -6,9 +6,10 @@ from playwright.sync_api import sync_playwright
 U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3000/'
 SIZES = [('small phone', 320, 568), ('phone', 360, 640), ('phone', 360, 740), ('phone', 393, 852), ('big phone', 430, 932), ('phone sideways', 667, 375),
          ('phone sideways', 844, 390), ('small tablet', 600, 960), ('tablet', 768, 1024), ('tablet', 820, 1180), ('tablet sideways', 1024, 768),
-         ('tablet sideways', 1180, 820), ('laptop', 1366, 768), ('desktop', 1920, 1080), ('wide screen', 2560, 1440)]
+         ('tablet sideways', 1180, 820), ('laptop', 1366, 768), ('desktop', 1920, 1080), ('wide screen', 2560, 1440),
+         ('phone showing the computer version', 980, 1850), ('big phone, computer version', 1100, 2000)]
 PAGES = ['home', 'find', 'find*map', 'space-HS-0142', 'space-HS-0131', 'saved', 'saved*5', 'shortlist', 'list', 'owner', 'team', 'visit-HS-0159', 'privacy', 'nope']
-LOOK = r"""()=>{const o=[],W=innerWidth,vis=e=>{if(e.closest('#slide'))return false;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.height&&s.visibility!=='hidden'&&!e.closest('[hidden],#menu:not(.open),#drop:not(.on),#toast,.vh,.skip,svg')},n=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&e.className.split?'.'+e.className.split(' ')[0]:'')+' "'+(e.innerText||'').trim().slice(0,24).replace(/\\n/g,' ')+'"';
+LOOK = r"""()=>{const o=[],W=innerWidth,vis=e=>{if(e.closest('#slide')||e.matches('#ph1 *'))return false;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.height&&s.visibility!=='hidden'&&!e.closest('[hidden],#menu:not(.open),#drop:not(.on),#toast,.vh,.skip,svg')},n=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&e.className.split?'.'+e.className.split(' ')[0]:'')+' "'+(e.innerText||'').trim().slice(0,24).replace(/\\n/g,' ')+'"';
 if(document.documentElement.scrollWidth>W)o.push('PAGE wider by '+(document.documentElement.scrollWidth-W));
 for(const e of document.querySelectorAll('body *')){if(!vis(e))continue;const s=getComputedStyle(e),r=e.getBoundingClientRect();
 if(e.id!=='feat'&&/auto|scroll/.test(s.overflowX)&&e.scrollWidth>e.clientWidth+2&&e.tagName!=='TEXTAREA')o.push('SIDE-SCROLL '+n(e)+' +'+(e.scrollWidth-e.clientWidth));
@@ -20,7 +21,7 @@ if(scrollY===0){hit('#ph1','#lead h1');hit('#ph1','#seek');hit('#bar','#lead h1'
 const L=document.querySelector('#lead');if(L&&vis(L)&&scrollY===0&&L.getBoundingClientRect().bottom>innerHeight+1)o.push('HERO TOO TALL');
 o.splice(0,o.length,...o.filter(x=>!/OVERLAP div#lead/.test(x)));
 return [...new Set(o)]}"""
-# '#feat' is the row of spaces that is meant to slide sideways (arrows, swipe, keys). '#slide' is the big moving text.
+# '#feat' is the row of spaces that is meant to slide sideways (arrows, swipe, keys). '#slide' is the big moving text and '#ph1' is a picture of a phone, both hidden from readers.
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME'), args=['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])

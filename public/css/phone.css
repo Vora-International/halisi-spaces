@@ -1,0 +1,365 @@
+/* What the two phones on the front page show. Sizes follow the phone itself (cqw). */
+.scr {
+  container-type: size;
+}
+.scr::after {
+  z-index: 5;
+}
+.scr .sb {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 13.5cqw;
+  padding: 0 7.5cqw;
+  font-size: 4.2cqw;
+  font-weight: 600;
+}
+.scr .sb svg {
+  width: 15cqw;
+  fill: currentColor;
+}
+#ph1 .sb {
+  color: color-mix(in srgb, var(--ink) calc(clamp(0, var(--t, 0) * 2, 1) * 100%), #fff);
+}
+.scr .s {
+  --at: 0;
+  position: absolute;
+  inset: 0;
+  padding: 19cqw 7cqw 15cqw;
+  background: #fff;
+  transform: translateX(calc((var(--at) - var(--t, 0)) * 100%));
+}
+.scr .s2 {
+  --at: 1;
+  background: #f1eefc;
+}
+.scr .s3 {
+  --at: 2;
+  text-align: center;
+}
+.scr .s h4 {
+  margin: 0;
+  font-size: 9.4cqw;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+/* 1. the space */
+.scr .s1 > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 64%;
+  object-fit: cover;
+}
+.scr .s1::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 18cqw;
+  background: linear-gradient(rgba(20, 18, 26, 0.6), transparent);
+}
+.scr .sheet {
+  position: absolute;
+  inset: 54% 0 0;
+  padding: 8cqw 7cqw 0;
+  border-radius: 9cqw 9cqw 0 0;
+  background: #fff;
+}
+.scr .grab {
+  position: absolute;
+  left: 50%;
+  top: 3cqw;
+  width: 12cqw;
+  height: 1.2cqw;
+  margin-left: -6cqw;
+  border-radius: 9px;
+  background: var(--line);
+}
+.scr .seen {
+  position: absolute;
+  right: 6cqw;
+  top: -13cqw;
+  padding: 2cqw 3.6cqw;
+  border-radius: 3cqw;
+  background: var(--jac);
+  color: #fff;
+  font-size: 4cqw;
+  font-weight: 600;
+}
+.scr .sheet p {
+  margin: 2.4cqw 0 2.6cqw;
+  font-size: 4.5cqw;
+  color: var(--mute);
+}
+.scr .pay {
+  display: flex;
+  align-items: baseline;
+  gap: 2cqw;
+  font-size: 4cqw;
+  color: var(--mute);
+}
+.scr .pay b {
+  font-size: 7.2cqw;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.scr .go {
+  position: absolute;
+  inset: auto 7cqw 11cqw;
+  padding: 4.2cqw;
+  border-radius: 4.4cqw;
+  background: var(--ink);
+  color: #fff;
+  font-size: 4.6cqw;
+  font-weight: 600;
+  text-align: center;
+}
+/* 2. the plan, drawn while you scroll */
+.fplan {
+  width: 100%;
+  margin-top: 9cqw;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+}
+.fplan .wall path {
+  stroke-width: 5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, var(--d, 1) * 1.8, 1));
+}
+.fplan .col,
+.fplan .bay,
+.fplan .end,
+.fplan text {
+  opacity: clamp(0, var(--d, 1) * 4 - 2, 1);
+}
+.fplan .col {
+  fill: var(--ink);
+  stroke: none;
+}
+.fplan .bay,
+.fplan .end {
+  stroke: var(--jac);
+  stroke-width: 2.4;
+}
+.fplan .dim {
+  stroke: var(--jac);
+  stroke-width: 1.6;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, var(--d, 1) * 2.2 - 1, 1));
+}
+.fplan text {
+  fill: var(--jac);
+  stroke: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.scr .s2 dl {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 2cqw;
+  margin-top: 3cqw;
+  font-size: 4cqw;
+}
+.scr .s2 dt {
+  color: var(--mute);
+}
+.scr .s2 dd b {
+  font-size: 6.4cqw;
+  letter-spacing: -0.04em;
+}
+/* 3. the checks */
+.scr .gem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 56cqw;
+}
+.scr .gem i {
+  position: absolute;
+  width: 34cqw;
+  aspect-ratio: 1;
+  border-radius: 4cqw;
+  background: var(--jac);
+  transform: rotate(calc(45deg - (1 - var(--c, 1)) * 200deg)) scale(calc(0.35 + var(--c, 1) * 0.65));
+}
+.scr .gem svg {
+  position: relative;
+  width: 24cqw;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scr .gem path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, var(--c, 1) * 4 - 3, 1));
+  opacity: clamp(0, var(--c, 1) * 40 - 30, 1);
+}
+.scr .s3 ul {
+  display: grid;
+  gap: 2.4cqw;
+  margin-top: 6cqw;
+  text-align: left;
+}
+.scr .s3 li {
+  position: relative;
+  padding: 3.4cqw 14cqw 3.4cqw 4.4cqw;
+  border-radius: 4.4cqw;
+  background: var(--mist);
+  font-size: 3.8cqw;
+  line-height: 1.35;
+  color: var(--mute);
+  transition: background 0.3s;
+}
+.scr .s3 li b {
+  display: block;
+  font-size: 4.8cqw;
+  color: var(--ink);
+}
+.scr .s3 li::after {
+  content: '';
+  position: absolute;
+  right: 6cqw;
+  top: 50%;
+  width: 3cqw;
+  height: 5.6cqw;
+  border: solid var(--jac);
+  border-width: 0 0.9cqw 0.9cqw 0;
+  opacity: 0;
+  transform: translateY(-65%) rotate(45deg) scale(0.2);
+  transition: 0.35s var(--ease);
+}
+.scr .s3 li.ok {
+  background: #e9e4fc;
+}
+.scr .s3 li.ok::after {
+  opacity: 1;
+  transform: translateY(-65%) rotate(45deg);
+}
+.scr .dots {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 4.6cqw;
+  display: flex;
+  gap: 1.8cqw;
+  translate: -50% 0;
+}
+.scr .dots i {
+  width: 2cqw;
+  height: 2cqw;
+  border-radius: 9px;
+  background: var(--ink);
+  opacity: 0.18;
+}
+.scr .dots i:nth-child(1) {
+  opacity: clamp(0.18, 1 - var(--t, 0) * 1.6, 1);
+}
+.scr .dots i:nth-child(2) {
+  opacity: clamp(0.18, 1 - max(var(--t, 0) - 1, 1 - var(--t, 0)) * 1.6, 1);
+}
+.scr .dots i:nth-child(3) {
+  opacity: clamp(0.18, var(--t, 0) * 1.6 - 2.2, 1);
+}
+.scr .smp {
+  position: absolute;
+  z-index: 4;
+  right: 7cqw;
+  bottom: 3.4cqw;
+  font-size: 3.4cqw;
+  color: var(--mute);
+}
+/* the map phone: pins you can tap */
+#town {
+  position: absolute;
+  inset: 0 0 27%;
+  background: #efecf9;
+}
+#town svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 9;
+}
+#town button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50% -50%;
+  scale: clamp(0, var(--k, 1) * 14 - 2.4 - var(--i) * 0.55, 1);
+}
+#town span {
+  padding: 2cqw 3cqw;
+  border-radius: 3cqw;
+  background: #fff;
+  font-size: max(13px, 3.9cqw);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2cqw 5cqw -2cqw rgba(32, 22, 80, 0.5);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+#town [aria-pressed='true'] {
+  z-index: 2;
+}
+#town [aria-pressed='true'] span {
+  background: var(--jac);
+  color: #fff;
+}
+#pick {
+  position: absolute;
+  inset: 71% 0 0;
+  display: grid;
+  grid-template-columns: 29cqw 1fr;
+  gap: 4.5cqw;
+  align-items: center;
+  padding: 0 5cqw 3cqw;
+  border-radius: 8cqw 8cqw 0 0;
+  background: #fff;
+  font-size: max(13px, 4cqw);
+  line-height: 1.35;
+  text-decoration: none;
+}
+#pick img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 5cqw;
+}
+#pick b,
+#pick i {
+  display: block;
+  font-style: normal;
+}
+#pick b {
+  margin-bottom: 1.4cqw;
+  font-size: max(15px, 5cqw);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+#pick i {
+  margin-top: 1.4cqw;
+  font-size: max(15px, 5.4cqw);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+#ph2 .sb {
+  font-size: max(13px, 4.2cqw);
+}

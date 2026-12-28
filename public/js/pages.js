@@ -358,9 +358,18 @@ export function list(v) {
    .map((a) => `<option>${a}</option>`)
    .join(
      '',
-   )}</select></div></div><div class="two"><div><label for="l-size">Size, sq ft</label><input id="l-size" name="size" inputmode="numeric" required></div><div><label for="l-rent">Rent a month, KSh</label><input id="l-rent" name="rent" inputmode="numeric" required></div></div><div class="two"><div><label for="l-serv">Service charge, KSh</label><input id="l-serv" name="service" inputmode="numeric" placeholder="0"></div><div><label for="l-pow">Power</label><select id="l-pow" name="power"><option>Single phase</option><option>3-phase</option></select></div></div><div class="two"><div><label for="l-name">Your name</label><input id="l-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="l-ph">Phone</label><input id="l-ph" name="phone" type="tel" autocomplete="tel" required></div></div><p class="mute" style="font-size:15px">Your phone number, ID and title are never shown on the site.</p><p id="l-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn" style="justify-self:start">Send for checking</button></form></div><div class="side">${pic('godown-a', '50vw')}</div></div>`;
+   )}</select></div></div><div class="two"><div><label for="l-size">Size, sq ft</label><input id="l-size" name="size" inputmode="numeric" required></div><div><label for="l-rent">Rent a month, KSh</label><input id="l-rent" name="rent" inputmode="numeric" required></div></div><div class="two"><div><label for="l-serv">Service charge, KSh</label><input id="l-serv" name="service" inputmode="numeric" placeholder="0"></div><div><label for="l-pow">Power</label><select id="l-pow" name="power"><option>Single phase</option><option>3-phase</option></select></div></div><div class="two"><div><label for="l-name">Your name</label><input id="l-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="l-ph">Phone</label><input id="l-ph" name="phone" type="tel" autocomplete="tel" required></div></div><p id="l-fee" aria-live="polite">Free to list. You pay Halisi once, when a tenant signs.</p><p class="mute" style="font-size:15px">Your phone number, ID and title are never shown on the site.</p><p id="l-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn" style="justify-self:start">Send for checking</button></form></div><div class="side">${pic('godown-a', '50vw')}</div></div>`;
   const f = $('#ls'),
-    clear = draft(f);
+    clear = draft(f),
+    fee = () => {
+      const r = Math.min(99999999, num($('#l-rent').value) || 0);
+      $('#l-fee').innerHTML =
+        r < 1000
+          ? 'Free to list. You pay Halisi once, when a tenant signs.'
+          : `When a tenant signs, you pay Halisi once: <b>${ksh(r)}</b> for a lease of 3 years or more, <b>${ksh(r / 2)}</b> for 1 to 2 years.`;
+    };
+  $('#l-rent').addEventListener('input', fee);
+  fee();
   f.onsubmit = (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)),

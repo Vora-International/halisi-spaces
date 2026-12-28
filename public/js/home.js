@@ -1,5 +1,7 @@
 // Front page motion. Everything follows the scroll position, runs backwards too, and rests when you rest.
-import { $, $$, calm } from './ui.js';
+import { $, $$, esc, calm } from './ui.js';
+import { AREAS, liveProps, ksh, prop } from './store.js';
+import { pic, title, chip, all } from './card.js';
 const cl = (v, a = 0, b = 1) => Math.min(1, Math.max(0, (v - a) / (b - a))),
   io = (v) => (v < 0.5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2),
   out = (v) => 1 - (1 - v) ** 3;
@@ -8,7 +10,9 @@ export function motion(home) {
     lead = $('#lead'),
     bld = $('#bld'),
     phone = $('#ph1'),
-    long = $('#ph1 img'),
+    app = $('#ph1 .scr'),
+    ticks = $$('.s3 li'),
+    area = $('.s2 .ct'),
     words = $('#slide'),
     wave = $('#wave path'),
     notes = $$('.note'),
@@ -19,7 +23,7 @@ export function motion(home) {
     ph2 = $('#ph2'),
     nums = $$('[data-n]'),
     row = $('#feat'),
-    own = $('#own .calc'),
+    own = $('#own .band'),
     still = calm();
   say.innerHTML = say.textContent
     .split(' ')
@@ -60,7 +64,7 @@ export function motion(home) {
     H = $('#open .stage').offsetHeight || innerHeight;
     W = innerWidth;
     ph = phone.offsetHeight;
-    peek = H < 520 ? 0 : Math.min(230, Math.max(110, H * 0.19));
+    peek = H < 520 ? 0 : Math.min(300, Math.max(110, H * 0.17));
     const X = (v) => ((v / 1440) * W).toFixed(1),
       Y = (v) => ((v / 900) * H).toFixed(1),
       at = (...a) => a.map((v, i) => (i % 2 ? Y(v) : X(v))).join(' ');
@@ -80,7 +84,13 @@ export function motion(home) {
     bld.style.transform = `translateY(${-a * H * 0.34}px) scale(${1 + a * 0.05})`;
     bld.style.opacity = 1 - cl(p, 0.1, 0.32);
     phone.style.transform = `translate(-50%,-50%) translateY(${(1 - a) * rest}px)`;
-    long.style.transform = `translateY(${-io(cl(p, 0.42, 0.92)) * Math.max(0, long.offsetHeight - long.parentElement.offsetHeight)}px)`;
+    // three screens: the space, its plan being measured, its checks being ticked
+    app.style.setProperty('--t', io(cl(p, 0.42, 0.52)) + io(cl(p, 0.68, 0.77)));
+    app.style.setProperty('--d', cl(p, 0.49, 0.65));
+    const c = cl(p, 0.76, 0.9);
+    app.style.setProperty('--c', c);
+    ticks.forEach((l, i) => l.classList.toggle('ok', c > 0.2 + i * 0.27));
+    area.textContent = (Math.round(600 * cl(p, 0.5, 0.65)) * 10).toLocaleString('en-KE');
     const x = cl(p, 0.16, 0.98);
     words.style.transform = `translate(${W * 1.02 - x * (W * 0.05 + words.offsetWidth)}px,-50%)`;
     const drawn = io(cl(p, 0.3, 1));
@@ -138,8 +148,42 @@ export function motion(home) {
         })),
   );
   row.addEventListener('scroll', ends, { passive: true });
+  // the map phone: tap a pin and the card below changes
+  const choose = (id) => {
+    const p = prop(id);
+    $$('#town button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === id));
+    $('#pick').href = '#space-' + id;
+    $('#pick').innerHTML =
+      `${pic(p.photos[0], '200px')}<span><b>${esc(title(p))}</b>${p.size.toLocaleString('en-KE')} sq ft<i>${ksh(all(p))}</i></span>`;
+  };
+  const town = () => {
+    const l = liveProps(),
+      first = prop('HS-0142');
+    if (first) $('.s1 .seen').textContent = chip(first).replace(/<[^>]*>/g, '');
+    const one = [...new Map(l.map((p) => [p.area, p])).values()],
+      // north to south in the right order, spread out so no label covers another
+      order = one.map((p) => -AREAS[p.area][0]).sort((a, b) => a - b),
+      la = one.map((p) => order.indexOf(-AREAS[p.area][0])),
+      lo = one.map((p) => AREAS[p.area][1]),
+      at = (v, on, a, b) =>
+        (a + ((v - Math.min(...on)) / (Math.max(...on) - Math.min(...on) || 1)) * (b - a)).toFixed(1);
+    $('#town').innerHTML =
+      '<svg viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 300C60 270 90 250 130 215S210 90 310 20M130 215C150 260 220 320 310 350M130 215C100 170 60 120 40-10M-10 180C60 190 100 205 130 215M130 215C125 280 105 350 110 430M60 60C120 90 200 150 310 160M20 380C90 330 200 300 250 200S240 60 200-10"/></svg>' +
+      one
+        .map(
+          (p, i) =>
+            `<button type="button" data-id="${p.id}" style="left:${at(lo[i], lo, 20, 80)}%;top:${at(la[i], la, 22, 88)}%;--i:${i}" aria-label="${esc(title(p))}"><span>${p.area}</span></button>`,
+        )
+        .join('');
+    if (one[0]) choose(one[0].id);
+  };
+  $('#town').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) choose(b.dataset.id);
+  };
   const fresh = () => {
     if (home.hidden) return;
+    town();
     size();
     now = null;
     if (!still) {
@@ -151,6 +195,5 @@ export function motion(home) {
   addEventListener('scroll', scroll, { passive: true });
   addEventListener('resize', fresh);
   document.fonts?.ready.then(fresh);
-  long.addEventListener('load', fresh);
   return fresh;
 }

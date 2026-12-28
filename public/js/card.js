@@ -9,7 +9,6 @@ const ALT = {
   'office-c': 'White double-height floor with round columns and tall windows',
   shop: 'White shop interior with full-height street windows',
   bays: 'Row of loading bays on a white godown',
-  nairobi: 'Nairobi apartments with Upper Hill behind',
 };
 export const pic = (k, sizes = '100vw', eager) =>
   !k

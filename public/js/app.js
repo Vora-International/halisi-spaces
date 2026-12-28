@@ -224,30 +224,6 @@ $('#seek').onsubmit = (e) => {
   S.setFilter({ type: $('#s-type').value, area: $('#s-area').value });
   location.hash = '#find';
 };
-const calc = () => {
-  const f = $('#c-rent'),
-    r = Math.min(99999999, +f.value.replace(/\D/g, '') || 0),
-    k = +$('#c-seg [aria-pressed=true]').dataset.v;
-  $('#c-out').textContent = ksh(r * k);
-};
-// commas appear while you type, and the cursor stays where it was
-$('#c-rent').oninput = (e) => {
-  const f = e.target,
-    after = f.value.slice(f.selectionStart).replace(/\D/g, '').length,
-    d = f.value.replace(/\D/g, '').slice(0, 8);
-  f.value = d ? (+d).toLocaleString('en-KE') : '';
-  let at = f.value.length;
-  for (let n = after; n > 0 && at > 0; at--) if (/\d/.test(f.value[at - 1])) n--;
-  f.setSelectionRange(at, at);
-  calc();
-};
-$('#c-seg').onclick = (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  $$('#c-seg button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-  calc();
-};
-calc();
 let ly = 0;
 function onScroll() {
   const y = scrollY;

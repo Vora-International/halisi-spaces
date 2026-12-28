@@ -21,8 +21,28 @@
   right: 0;
   bottom: 0;
   width: min(94vw, 158svh);
+  aspect-ratio: 1676 / 1043;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#bld > * {
+  position: absolute;
   max-width: none;
-  height: auto;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+#bld .walker {
+  top: 0;
+  left: 0;
+  background-repeat: no-repeat;
+  transform-origin: 0 0;
+}
+#slide,
+#wave,
+#notes {
+  pointer-events: none;
 }
 #lead {
   position: absolute;
@@ -32,58 +52,15 @@
   width: min(47vw, 720px);
 }
 #lead h1 {
-  max-width: 10ch;
-  font-size: min(6.1vw, 11.4svh, 112px);
-  line-height: 0.96;
+  max-width: 7ch;
+  font-size: min(8.6vw, 16svh, 168px);
+  letter-spacing: -0.06em;
+  line-height: 0.88;
 }
 #lead p {
   max-width: 34ch;
   margin: 22px 0 26px;
   font-size: clamp(17px, 1.35vw, 21px);
-}
-#seek {
-  display: flex;
-  max-width: min(500px, 36vw);
-  padding: 6px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 22px 44px -26px rgba(32, 22, 80, 0.4);
-}
-#seek div {
-  position: relative;
-  flex: 1;
-  border-right: 1px solid var(--line);
-}
-#seek div + div {
-  border: 0;
-}
-#seek label {
-  position: absolute;
-  z-index: 1;
-  left: 14px;
-  top: 7px;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--mute);
-  pointer-events: none;
-}
-#seek select {
-  width: 100%;
-  height: 100%;
-  min-height: 56px;
-  padding: 23px 28px 4px 14px;
-  border: 0;
-  background-color: transparent;
-  background-position: right 11px bottom 13px;
-  font-size: 16px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-#seek .btn {
-  min-height: 56px;
 }
 .phone {
   --pw: calc(var(--ph) * 0.478);
@@ -182,23 +159,19 @@
 }
 @media (max-width: 960px), (max-aspect-ratio: 1/1) {
   #lead {
-    top: 92px;
+    top: 78px;
     right: var(--g);
     width: auto;
   }
   #lead h1 {
-    max-width: 11ch;
-    font-size: min(12.4vw, 8.6svh);
+    font-size: min(18.4vw, 12svh);
   }
   #lead p {
     margin: 14px 0 18px;
     font-size: 17px;
   }
-  #seek {
-    max-width: 540px;
-  }
   #bld {
-    --w: max(150vw, min(178vw, 92svh));
+    --w: clamp(112vw, calc((100svh - var(--lb, 380px)) * 1.58), 190vw);
     right: auto;
     left: 50%;
     width: var(--w);
@@ -247,27 +220,12 @@
     top: clamp(104px, 7svh, 150px);
   }
   #lead h1 {
-    font-size: min(14.2vw, 9.4svh);
-    line-height: 0.92;
+    font-size: min(20vw, 13svh);
   }
   #lead p {
     max-width: none;
     margin: 26px 0 28px;
     font-size: 24px;
-  }
-  #seek {
-    max-width: none;
-  }
-  #seek select {
-    background-position: right 18px center;
-  }
-  #seek select,
-  #seek .btn {
-    min-height: 74px;
-    font-size: 21px;
-  }
-  #seek .btn {
-    padding-inline: 46px;
   }
 }
 /* a phone on its side, or any short window */
@@ -278,16 +236,13 @@
     width: 56vw;
   }
   #lead h1 {
-    max-width: 13ch;
-    font-size: min(6.6vw, 13.4svh);
+    max-width: none;
+    font-size: min(8vw, 17svh);
   }
   #lead p {
     margin: 8px 0 12px;
     font-size: 15px;
     line-height: 1.35;
-  }
-  #seek {
-    max-width: 420px;
   }
   #bld {
     left: auto;
@@ -540,13 +495,16 @@
   align-items: center;
   height: clamp(560px, 48vw, 780px);
   border-radius: 32px;
-  background: #e6e1fb;
+  background: linear-gradient(160deg, #efebff, #cfc6f6);
   overflow: hidden;
 }
 #ph2 {
   --ph: clamp(540px, 43vw, 690px);
   --k: 0.5;
-  transform: translateY(calc(110px - var(--k) * 150px)) rotate(calc(-11deg + var(--k) * 16deg));
+  --shine: calc(var(--k) * 130% - 10%);
+  transform: translateY(calc(70px - var(--k) * 110px)) perspective(1300px)
+    rotateX(calc(22deg - var(--k) * 22deg)) rotateY(calc(-34deg + var(--k) * 32deg))
+    rotateZ(calc(7deg - var(--k) * 6deg));
 }
 #facts dl {
   display: grid;
@@ -685,15 +643,11 @@
 .band > img {
   position: absolute;
   right: -3%;
-  bottom: -7%;
-  width: 74%;
+  bottom: -9%;
+  width: 70%;
   max-width: none;
   height: auto;
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: screen;
   transform: translateX(calc((1 - var(--k, 1)) * 16%));
-  -webkit-mask: linear-gradient(90deg, transparent, #000 38%);
-  mask: linear-gradient(90deg, transparent, #000 38%);
 }
 @media (max-width: 820px) {
   .band {
@@ -706,8 +660,6 @@
   .band > img {
     right: -22%;
     width: 134%;
-    -webkit-mask: none;
-    mask: none;
   }
 }
 /* less motion: the same page, standing still */
@@ -724,29 +676,75 @@
     display: none;
   }
 }
-/* narrow phones: the search words stay whole */
-@media (max-width: 420px) {
-  #seek label {
-    left: 10px;
-  }
-  #seek select {
-    padding: 23px 21px 4px 10px;
-    background-position: right 6px bottom 13px;
-    letter-spacing: -0.02em;
-  }
-  #seek .btn {
-    padding: 0 14px;
-  }
+
+/* the search bar on the front page */
+#seek {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(480px, 100%);
+  padding: 8px 8px 8px 20px;
+  border: 0;
+  border-radius: 99px;
+  background: #fff;
+  text-align: left;
+  cursor: text;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 50px -26px rgba(32, 22, 80, 0.5);
+  transition: box-shadow 0.25s;
 }
-@media (max-width: 350px) {
+#seek:hover {
+  box-shadow:
+    0 0 0 2px var(--jac),
+    0 28px 56px -26px rgba(32, 22, 80, 0.6);
+}
+#seek .glass {
+  flex: none;
+  width: 24px;
+}
+#seek span {
+  flex: 1;
+  min-width: 0;
+}
+#seek b,
+#seek small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+#seek b {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+#seek small {
+  font-size: 15px;
+  color: var(--mute);
+}
+#seek i {
+  padding: 15px 24px;
+  border-radius: 99px;
+  background: var(--jac);
+  color: #fff;
+  font-style: normal;
+  font-weight: 600;
+}
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) {
   #seek {
-    flex-wrap: wrap;
+    width: 100%;
+    padding: 12px 12px 12px 28px;
   }
-  #seek div {
-    flex: 1 1 40%;
+  #seek b {
+    font-size: 25px;
   }
-  #seek .btn {
-    flex: 1 0 100%;
-    min-height: 48px;
+  #seek small {
+    font-size: 19px;
+  }
+  #seek i {
+    padding: 22px 40px;
+    font-size: 21px;
   }
 }

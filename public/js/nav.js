@@ -1,6 +1,7 @@
 // The header: a name, a few links, one button. Two links open a panel with a photo and choices.
 // On a phone the same links fill one plain sheet.
 import { $, $$ } from './ui.js';
+import { glass } from './search.js';
 const down =
   '<svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg>';
 export function nav({ bar, drop, menu, logo, links, small, action }) {
@@ -12,7 +13,7 @@ export function nav({ bar, drop, menu, logo, links, small, action }) {
     )
     .join(
       '',
-    )}</nav><a class="btn act" href="${action[1]}">${action[0]}</a><button id="menuB" class="btn s" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">Menu</button>`;
+    )}</nav><div class="tools"><button id="q-top" type="button" aria-label="Search spaces">${glass}</button><a class="btn act" href="${action[1]}">${action[0]}</a><button id="menuB" class="burger" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></div>`;
   drop.innerHTML = links
     .map((l, i) =>
       l.panel
@@ -20,7 +21,7 @@ export function nav({ bar, drop, menu, logo, links, small, action }) {
         : '',
     )
     .join('');
-  menu.innerHTML = `<div class="m-top"><a href="#home" aria-label="Halisi Spaces, home">${logo}</a><button id="menuX" class="btn s" type="button">Close</button></div><nav aria-label="Menu">${links.map((l) => `<a href="${l.href}">${l.name}</a>`).join('')}</nav><div class="m-small">${small.map((l) => `<a href="${l[1]}">${l[0]}</a>`).join('')}</div><a class="btn" href="${action[1]}">${action[0]}</a>`;
+  menu.innerHTML = `<div class="m-top"><a href="#home" aria-label="Halisi Spaces, home">${logo}</a><button id="menuX" class="burger" type="button" aria-label="Close menu"><i></i><i></i></button></div><nav aria-label="Menu">${links.map((l) => `<a href="${l.href}"><span>${l.name}</span></a>`).join('')}</nav>${small.length ? `<div class="m-small">${small.map((l) => `<a href="${l[1]}">${l[0]}</a>`).join('')}</div>` : ''}<a class="btn" href="${action[1]}">${action[0]}</a>`;
   // the panel
   let set = -1,
     hovered = 0;
@@ -74,7 +75,7 @@ export function nav({ bar, drop, menu, logo, links, small, action }) {
     e.preventDefault();
     const b = btn(set);
     show(-1);
-    (e.shiftKey ? b : b.nextElementSibling || $('.act', bar)).focus();
+    (e.shiftKey ? b : b.nextElementSibling || $('#q-top', bar)).focus();
   });
   // the sheet
   let on = false;

@@ -1,0 +1,265 @@
+/* the architect's sheet: tracing paper, and pencil drawings that draw themselves */
+:root {
+  --paper: #f1efeb;
+}
+body {
+  background: var(--paper) url('../img/sheet/paper.webp') 0 0 / 720px;
+}
+#bar.solid,
+#menu,
+#q {
+  background: var(--paper) url('../img/sheet/paper.webp') 0 0 / 720px;
+}
+#foot,
+#now,
+#own,
+#view {
+  background: none;
+}
+.sh {
+  position: relative;
+  pointer-events: none;
+}
+.sh svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sh .d {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.sh .m,
+.sh .n {
+  opacity: 0;
+}
+.sh.go .m,
+.sh.go .n {
+  opacity: 0.6;
+  transition: opacity 0.9s calc(var(--t) * 3.6s + 0.8s);
+}
+.sh.go .n {
+  opacity: 0.9;
+}
+/* under the building */
+#bld .setout {
+  left: -7.16%;
+  top: -5.76%;
+  width: 114.55%;
+}
+#bld .setout .n {
+  transition-delay: calc(var(--t) * 1s + 1.4s) !important;
+}
+/* the statement, written beside the plan */
+#say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 30px clamp(30px, 5vw, 90px);
+}
+#say .sh {
+  order: 2;
+  margin-right: calc(var(--g) * -0.6);
+}
+#say p {
+  max-width: 15ch;
+  margin: 0;
+  text-align: left;
+  font-size: clamp(38px, 4.5vw, 76px);
+}
+/* the footer: the building's front stands on the closing line */
+#foot {
+  padding-top: clamp(30px, 5vw, 80px);
+  border: 0;
+  overflow: clip;
+}
+#foot .stand {
+  width: min(1240px, 92vw);
+  margin: 0 auto;
+}
+#foot .f-top {
+  padding-top: 6px;
+}
+/* how we do it: the plan grows as you read */
+.draw {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 40px clamp(34px, 6vw, 110px);
+}
+.draw .hold {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+}
+.draw .btn {
+  gap: 9px;
+  margin-top: 16px;
+}
+.draw [aria-pressed='true'] {
+  background: var(--jac);
+  border-color: var(--jac);
+  color: #fff;
+}
+.draw canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.draw .pen {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.draw .pen canvas {
+  touch-action: none;
+}
+.about .draw ol {
+  display: block;
+}
+.about .draw li {
+  display: grid;
+  align-content: center;
+  min-height: clamp(230px, 46svh, 420px);
+  padding: 0;
+  border: 0;
+  opacity: 0.28;
+  transition: opacity 0.6s;
+}
+.about .draw li.on {
+  opacity: 1;
+}
+.about .draw li b {
+  font-size: clamp(30px, 3.2vw, 50px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.about .draw li span {
+  max-width: 30ch;
+  color: var(--ink);
+  font-size: 19px;
+}
+.sh .in {
+  opacity: 0.9;
+  transition: opacity 1s 0.4s;
+}
+.sh .m.in {
+  opacity: 0.6;
+}
+.about .who {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  margin-top: clamp(40px, 6vw, 100px);
+}
+.about .who > div:last-child {
+  display: grid;
+  gap: 18px;
+}
+.about .who .sun {
+  width: min(100%, 430px);
+}
+.about .who p {
+  grid-column: auto;
+}
+@media (max-width: 820px) {
+  #say {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #say p {
+    font-size: clamp(38px, 10.6vw, 62px);
+  }
+  #say .sh {
+    width: 132%;
+    margin: 0 0 0 -4%;
+  }
+  #foot .stand {
+    width: 170vw;
+    margin-left: -56vw;
+  }
+  .draw {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .draw .hold {
+    top: 62px;
+    z-index: 2;
+    margin-inline: calc(var(--g) * -1);
+    padding: 12px var(--g) 10px;
+    background: var(--paper) url('../img/sheet/paper.webp') 0 0 / 720px;
+  }
+  .draw .btn {
+    margin-top: 8px;
+  }
+  .about .draw li {
+    min-height: 34svh;
+  }
+  .about .who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh .d {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+}
+
+#lead h1 br {
+  display: none;
+}
+/* the headline on a phone: two lines, so the building keeps its room */
+@media (max-width: 620px) {
+  #lead h1 {
+    max-width: none;
+    font-size: min(14vw, 62px);
+    white-space: nowrap;
+  }
+  #lead h1 br {
+    display: inline;
+  }
+}
+
+/* the instruments */
+.tool {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  user-select: none;
+}
+.tool.pen {
+  z-index: 2;
+  will-change: transform;
+}
+.tool.glide {
+  transition: transform 0.85s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.sh.still .d {
+  stroke-dashoffset: 0;
+}
+#say .sh,
+.draw .plan {
+  margin-bottom: 9%;
+}
+@media (max-width: 820px) {
+  /* on a phone the drawing needs the room: only the pen and the ruler stay */
+  .draw .template,
+  .draw .square {
+    display: none;
+  }
+}
+
+.about {
+  overflow-x: clip;
+}
+
+#foot .lockup {
+  max-width: 100%;
+  height: auto;
+}
+@media (max-width: 370px) {
+  #seek b {
+    font-size: 15px;
+    letter-spacing: -0.03em;
+  }
+}

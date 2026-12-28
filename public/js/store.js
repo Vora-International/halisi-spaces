@@ -55,8 +55,34 @@ const P = (id, type, area, size, rent, service, o) => ({
   views: 0,
   ...o,
 });
+// the next open day from n days ahead, written the way the viewing form writes it
+const soon = (n, part) => {
+  const d = new Date(Date.now() + n * DAY);
+  if (!d.getDay()) d.setDate(d.getDate() + 1);
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + part;
+};
 const live = (d, s, v) => ({ docs: ago(d), search: ago(s), visit: ago(v) });
+// people on the team. Sample names until accounts are set up
+export const STAFF = [
+  ['s1', 'Alex M.'],
+  ['s2', 'Sam N.'],
+];
+// one line in the admin's list of what is happening. Call it inside change()
+export const happened = (s, kind, text, id) => {
+  s.feed.unshift({ kind, text, prop: id, at: Date.now() });
+  s.feed.length = Math.min(s.feed.length, 60);
+};
+const hours = (n) => Date.now() - n * 36e5;
+const fortnight = (l) => Object.fromEntries(l.map((n, i) => [ago(l.length - 1 - i), n]));
 const seed = () => ({
+  feed: [
+    { kind: 'eye', text: 'Someone opened a space', prop: 'HS-0142', at: hours(0.4) },
+    { kind: 'list', text: 'Land search came back clean', prop: 'HS-0159', at: hours(47) },
+    { kind: 'paper', text: 'Listing agreement sent to the owner', prop: 'HS-0142', at: hours(49) },
+    { kind: 'day', text: 'Achieng O. asked to visit', prop: 'HS-0142', at: hours(72) },
+    { kind: 'offer', text: 'An offer came in', prop: 'HS-0142', at: hours(76) },
+    { kind: 'day', text: 'Brian K. asked to visit', prop: 'HS-0142', at: hours(144) },
+  ],
   props: [
     P('HS-0142', 'Godown', 'Mombasa Road', 6000, 390000, 24000, {
       was: 420000,
@@ -137,6 +163,7 @@ const seed = () => ({
     }),
     P('HS-0159', 'Godown', 'Embakasi', 3600, 216000, 18000, {
       stage: 'visit',
+      staff: 's1',
       bays: 2,
       parking: 4,
       ceiling: 7,
@@ -150,17 +177,53 @@ const seed = () => ({
   requests: [
     {
       id: 'r1',
+      staff: 's1',
       prop: 'HS-0142',
       name: 'Achieng O.',
       company: 'Sample Logistics',
       phone: '',
       by: 'WhatsApp',
-      day: 'Weekday morning',
+      day: soon(3, 'morning'),
       at: ago(3),
       status: 'new',
     },
+    {
+      id: 'r2',
+      staff: 's2',
+      prop: 'HS-0142',
+      name: 'Brian K.',
+      company: 'Sample Traders',
+      phone: '',
+      by: 'WhatsApp',
+      day: soon(5, 'afternoon'),
+      at: ago(6),
+      status: 'yes',
+    },
   ],
   saved: [],
+  // the owner portal: papers, agreements and how often each space was opened, day by day
+  files: [
+    { id: 'f1', kind: 'Title deed', name: 'Title deed, HS-0142.pdf', size: 0, at: ago(21), sample: true },
+    { id: 'f2', kind: 'KRA PIN', name: 'KRA PIN certificate.pdf', size: 0, at: ago(21), sample: true },
+  ],
+  deals: [
+    { id: 'a1', prop: 'HS-0142', name: 'Listing agreement', by: 'Halisi', at: ago(2), sign: null },
+    {
+      id: 'a2',
+      prop: 'HS-0157',
+      name: 'Listing agreement',
+      by: 'Halisi',
+      at: ago(9),
+      sign: { name: 'Sample owner', at: ago(8), img: '' },
+    },
+  ],
+  log: {
+    'HS-0142': fortnight([9, 12, 8, 6, 14, 11, 17, 13, 10, 19, 22, 16, 21, 18]),
+    'HS-0139': fortnight([7, 5, 9, 4, 6, 10, 8, 12, 7, 9, 13, 8, 11, 10]),
+    'HS-0131': fortnight([3, 6, 4, 2, 5, 7, 4, 6, 8, 5, 9, 6, 7, 5]),
+    'HS-0148': fortnight([2, 3, 5, 4, 2, 3, 6, 4, 5, 3, 4, 7, 5, 6]),
+    'HS-0144': fortnight([1, 2, 2, 4, 3, 2, 1, 5, 3, 4, 2, 3, 4, 3]),
+  },
   offer: { prop: 'HS-0142', rent: 375000, years: 3, status: 'open' },
   seq: 166,
 });
@@ -171,6 +234,8 @@ try {
 } catch {}
 if (!S || !Array.isArray(S.props) || !Array.isArray(S.requests) || !Array.isArray(S.saved) || !S.offer)
   S = seed();
+// data saved by an older version gets the newer parts
+for (const [k, v] of Object.entries(seed())) S[k] ??= v;
 export const state = () => S;
 export let savedOk = true;
 export function change(fn) {
@@ -212,3 +277,11 @@ export const toggleSave = (id) =>
     s.saved = s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id];
   });
 export const ksh = (n) => 'KSh ' + Math.round(n).toLocaleString('en-KE');
+// someone opened this space
+export const seenNow = (p) =>
+  change((s) => {
+    p.views = (p.views || 0) + 1;
+    const log = (s.log[p.id] ??= {});
+    log[iso()] = (log[iso()] || 0) + 1;
+    happened(s, 'eye', 'Someone opened a space', p.id);
+  });

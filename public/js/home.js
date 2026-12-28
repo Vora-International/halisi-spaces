@@ -1,6 +1,8 @@
 // Front page motion. Everything follows the scroll position, runs backwards too, and rests when you rest.
 import { $, $$, esc, calm } from './ui.js';
 import { AREAS, liveProps, ksh, prop } from './store.js';
+import { spot, MAP, face } from './map.js';
+import { house } from './house.js';
 import { pic, title, chip, all } from './card.js';
 const cl = (v, a = 0, b = 1) => Math.min(1, Math.max(0, (v - a) / (b - a))),
   io = (v) => (v < 0.5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2),
@@ -53,6 +55,7 @@ export function motion(home) {
       { threshold: 0.6 },
     ).observe(el);
   }
+  let built = null;
   let H,
     W,
     ph,
@@ -61,6 +64,8 @@ export function motion(home) {
     now = null,
     raf = 0;
   const size = () => {
+    // the drawing takes all the room that is left under the words
+    open.style.setProperty('--lb', Math.round(lead.offsetTop + lead.offsetHeight) + 'px');
     H = $('#open .stage').offsetHeight || innerHeight;
     W = innerWidth;
     ph = phone.offsetHeight;
@@ -83,7 +88,10 @@ export function motion(home) {
     lead.style.visibility = p > 0.2 ? 'hidden' : '';
     bld.style.transform = `translateY(${-a * H * 0.34}px) scale(${1 + a * 0.05})`;
     bld.style.opacity = 1 - cl(p, 0.1, 0.32);
-    phone.style.transform = `translate(-50%,-50%) translateY(${(1 - a) * rest}px)`;
+    // leans back while it waits, stands up as it rises, then turns a little as you read
+    const lean = Math.sin(cl(p, 0.36, 1) * Math.PI * 2);
+    phone.style.transform = `translate(-50%,-50%) translateY(${(1 - a) * rest}px) perspective(1500px) rotateX(${(1 - a) * 26 + (p > 0.36 ? 3 : 0) * Math.abs(lean)}deg) rotateY(${lean * 17}deg)`;
+    phone.style.setProperty('--shine', (lean * 40 + 50).toFixed(1) + '%');
     // three screens: the space, its plan being measured, its checks being ticked
     app.style.setProperty('--t', io(cl(p, 0.42, 0.52)) + io(cl(p, 0.68, 0.77)));
     app.style.setProperty('--d', cl(p, 0.49, 0.65));
@@ -148,43 +156,66 @@ export function motion(home) {
         })),
   );
   row.addEventListener('scroll', ends, { passive: true });
-  // the map phone: tap a pin and the card below changes
-  const choose = (id) => {
-    const p = prop(id);
-    $$('#town button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === id));
-    $('#pick').href = '#space-' + id;
-    $('#pick').innerHTML =
-      `${pic(p.photos[0], '200px')}<span><b>${esc(title(p))}</b>${p.size.toLocaleString('en-KE')} sq ft<i>${ksh(all(p))}</i></span>`;
+  // the map phone: real Nairobi. It travels from space to space until you tap a price or the arrow
+  const land = $('#town .land'),
+    pick = $('#pick');
+  let stop = [],
+    here = 0,
+    tour = 0,
+    mine = false;
+  const visit = (i) => {
+    if (!stop.length) return;
+    here = (i + stop.length) % stop.length;
+    const p = stop[here],
+      [x, y] = spot(AREAS[p.area]);
+    land.style.transform = `translate(${-x}%,${-y}%)`;
+    $$('button', land).forEach((b, n) => b.setAttribute('aria-pressed', n === here));
+    pick.href = '#space-' + p.id;
+    pick.innerHTML = `${pic(p.photos[0], '200px')}<span><b>${esc(title(p))}</b>${p.size.toLocaleString('en-KE')} sq ft<i>${ksh(all(p))}</i></span>`;
   };
   const town = () => {
-    const l = liveProps(),
-      first = prop('HS-0142');
+    const first = prop('HS-0142');
     if (first) $('.s1 .seen').textContent = chip(first).replace(/<[^>]*>/g, '');
-    const one = [...new Map(l.map((p) => [p.area, p])).values()],
-      // north to south in the right order, spread out so no label covers another
-      order = one.map((p) => -AREAS[p.area][0]).sort((a, b) => a - b),
-      la = one.map((p) => order.indexOf(-AREAS[p.area][0])),
-      lo = one.map((p) => AREAS[p.area][1]),
-      at = (v, on, a, b) =>
-        (a + ((v - Math.min(...on)) / (Math.max(...on) - Math.min(...on) || 1)) * (b - a)).toFixed(1);
-    $('#town').innerHTML =
-      '<svg viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 300C60 270 90 250 130 215S210 90 310 20M130 215C150 260 220 320 310 350M130 215C100 170 60 120 40-10M-10 180C60 190 100 205 130 215M130 215C125 280 105 350 110 430M60 60C120 90 200 150 310 160M20 380C90 330 200 300 250 200S240 60 200-10"/></svg>' +
-      one
-        .map(
-          (p, i) =>
-            `<button type="button" data-id="${p.id}" style="left:${at(lo[i], lo, 20, 80)}%;top:${at(la[i], la, 22, 88)}%;--i:${i}" aria-label="${esc(title(p))}"><span>${p.area}</span></button>`,
-        )
+    stop = [...new Map(liveProps().map((p) => [p.area, p])).values()];
+    land.innerHTML =
+      MAP +
+      stop
+        .map((p, i) => {
+          const [x, y] = spot(AREAS[p.area]),
+            c = all(p);
+          return `<button type="button" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="${esc(title(p))}, ${ksh(c)} a month">${face(p)}<b>${p.type}</b></button>`;
+        })
         .join('');
-    if (one[0]) choose(one[0].id);
+    visit(0);
   };
-  $('#town').onclick = (e) => {
+  land.onclick = (e) => {
     const b = e.target.closest('button');
-    if (b) choose(b.dataset.id);
+    if (b) {
+      mine = true;
+      visit(+b.dataset.i);
+    }
   };
+  $('#next').onclick = () => {
+    mine = true;
+    visit(here + 1);
+  };
+  if (!still)
+    new IntersectionObserver(([e]) => {
+      clearInterval(tour);
+      if (e.isIntersecting) tour = setInterval(() => !mine && !document.hidden && visit(here + 1), 3000);
+    }).observe(ph2);
+  // both phones have a body: a stack of thin slices behind the glass
+  $$('.phone').forEach((p) =>
+    p.insertAdjacentHTML(
+      'afterbegin',
+      Array.from({ length: 9 }, (_, i) => `<i class="slab" style="--z:${i + 1}"></i>`).join(''),
+    ),
+  );
   const fresh = () => {
     if (home.hidden) return;
     town();
     size();
+    if (!built) built = house(bld, still).then((h) => ((window.halisiHouse = h), h.start()));
     now = null;
     if (!still) {
       hero(target());

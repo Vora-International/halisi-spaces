@@ -1,4 +1,7 @@
-// Halisi Spaces: search, space page, saved, shortlist, listing form, owner portal, team queue, site visit.
+// Halisi Spaces: search, space page, saved, shortlist, listing form, how we do it.
+// The owner, admin and team portals are pages of their own: owner.html, admin.html, team.html.
+import { pencil, grow } from './sheet.js';
+import { spot, MAP, CREDIT, face } from './map.js';
 import { WHATSAPP } from './config.js';
 import {
   state,
@@ -15,8 +18,10 @@ import {
   iso,
   daysSince,
   parse,
+  seenNow,
+  happened,
 } from './store.js';
-import { $, $$, esc, toast, wa, phoneOk, draft, reflow, land, icon, viewer } from './ui.js';
+import { $, $$, esc, toast, wa, phoneOk, draft, reflow, land, icon, viewer, calm } from './ui.js';
 import { pic, none, title, freeText, all, card, stampOf } from './card.js';
 const F = { type: '', area: '', size: '', power: '', sort: 'new', map: false };
 export const setFilter = (o) => Object.assign(F, { type: '', area: '', size: '', power: '', map: false }, o);
@@ -42,22 +47,13 @@ function results() {
   );
 }
 function map(l) {
-  const pts = [...Object.values(REF), ...l.map((p) => AREAS[p.area])],
-    la = pts.map((c) => c[0]),
-    lo = pts.map((c) => c[1]),
-    [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)],
-    at = (c) =>
-      `left:${9 + (82 * (c[1] - o0)) / (o1 - o0 || 1)}%;top:${92 - (84 * (c[0] - a0)) / (a1 - a0 || 1)}%`;
+  const at = (c) => `left:clamp(30px,${spot(c)[0]}%,calc(100% - 38px));top:${spot(c)[1]}%`;
   // Two spaces in one area share one pin.
   const areas = [...new Set(l.map((p) => p.area))];
-  return `<div class="mapview"><div class="maparea" role="group" aria-label="Spaces by area">${Object.entries(
-    REF,
-  )
-    .map(([n, c]) => `<span class="ref" style="${at(c)}">${n}</span>`)
-    .join('')}${areas
+  return `<div class="mapview"><div class="maparea" role="group" aria-label="Spaces by area">${MAP}${CREDIT}${areas
     .map((a, i) => {
       const first = l.find((p) => p.area === a);
-      return `<a class="pin" style="${at(AREAS[a])}" href="#space-${first.id}" aria-label="${esc(title(first))}"><b>${i + 1}</b></a>`;
+      return `<a class="pin" style="${at(AREAS[a])}" href="#space-${first.id}" aria-label="${esc(title(first))}">${face(first)}<b>${i + 1}</b></a>`;
     })
     .join('')}</div><ol class="maplist">${l
     .map(
@@ -68,39 +64,36 @@ function map(l) {
       '',
     )}</ol></div><p class="mute" style="margin-top:14px">Pins show the area only. You get the exact address when your viewing is confirmed.</p>`;
 }
+const I = (d) =>
+  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 export function find(v) {
   const areas = [...new Set(liveProps().map((p) => p.area))].sort();
-  v.innerHTML = `<div class="top"><div><h1 id="cnt"></h1><p class="mute"><span id="kind"></span> These are samples while we prepare our first visits. Real spaces replace them one by one.</p></div><a class="link" href="#shortlist">Ask for a private shortlist</a></div>
- <div class="filters"><div class="f"><span class="lab">Type</span>${seg('type', [
+  v.innerHTML = `<div class="ftop"><h1 id="cnt"></h1><div class="ficons"><div class="seg two-i" role="group" aria-label="View"><button type="button" data-f="map" data-v="false" aria-label="Photos">${I('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</button><button type="button" data-f="map" data-v="true" aria-label="Map">${I('M12 21s7-6.2 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z')}</button></div><button type="button" id="more" aria-label="Filters" aria-expanded="false" aria-controls="fx">${I('M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z')}</button></div>
+ <div class="ftabs" role="group" aria-label="Type">${[
    ['', 'All'],
-   ['Office', 'Office'],
-   ['Godown', 'Godown'],
-   ['Shop', 'Shop'],
- ])}</div><button type="button" class="btn s q" id="more" aria-expanded="false">More filters</button><div class="f x"><span class="lab">Size, sq ft</span>${seg(
-   'size',
-   [
-     ['', 'Any'],
-     ['s', 'Under 1,500'],
-     ['m', '1,500 to 6,000'],
-     ['l', 'Over 6,000'],
-   ],
- )}</div><div class="f x"><span class="lab">Power</span>${seg('power', [
+   ['Office', 'Offices'],
+   ['Godown', 'Godowns'],
+   ['Shop', 'Shops'],
+ ]
+   .map(([k, t]) => `<button type="button" data-f="type" data-v="${k}">${t}</button>`)
+   .join('')}</div></div>
+ <div class="filters" id="fx" hidden><div class="f"><span class="lab">Size, sq ft</span>${seg('size', [
+   ['', 'Any'],
+   ['s', 'Under 1,500'],
+   ['m', '1,500 to 6,000'],
+   ['l', 'Over 6,000'],
+ ])}</div><div class="f"><span class="lab">Power</span>${seg('power', [
    ['', 'Any'],
    ['3', '3-phase'],
  ])}</div>
- <div class="f x"><label for="f-area">Area</label><select id="f-area"><option value="">All Nairobi</option>${areas.map((a) => `<option ${a === F.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div><div class="f x"><label for="f-sort">Order</label><select id="f-sort"><option value="new">Newest visit</option><option value="low">Lowest cost</option><option value="big">Largest</option></select></div><div class="f"><span class="lab">View</span>${seg(
-   'map',
-   [
-     [false, 'Photos'],
-     [true, 'Map'],
-   ],
- )}</div></div><div id="res"></div>`;
+ <div class="f"><label for="f-area">Area</label><select id="f-area"><option value="">All areas</option>${areas.map((a) => `<option ${a === F.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div><div class="f"><label for="f-sort">Order</label><select id="f-sort"><option value="new">Newest visit</option><option value="low">Lowest cost</option><option value="big">Largest</option></select></div></div>
+ <p class="fnote"><span id="kind"></span><a class="link" href="#list">Ask to be listed</a></p><div id="res"></div><p class="fnote end"><span>Not here?</span><a class="link" href="#shortlist">Tell us what you need</a></p>`;
   $('#f-sort').value = F.sort;
   const draw = () => {
     const l = results();
     $('#cnt').textContent = l.length === 1 ? '1 space' : l.length + ' spaces';
-    $('#kind').textContent =
-      `${F.type ? F.type + 's' : 'Offices, godowns and shops'} to let in ${F.area || 'Nairobi'}.`;
+    $('#kind').textContent = `${F.area || 'All areas'}. Samples for now.`;
+    $('#more').classList.toggle('used', !!(F.size || F.power || F.area));
     reflow(
       $('#res'),
       () =>
@@ -118,11 +111,11 @@ export function find(v) {
       F[b.dataset.f] = b.dataset.f === 'map' ? b.dataset.v === 'true' : b.dataset.v;
       draw();
     }
-    if (e.target.id === 'more') {
-      const o = e.target.getAttribute('aria-expanded') !== 'true';
-      e.target.setAttribute('aria-expanded', o);
-      e.target.textContent = o ? 'Fewer filters' : 'More filters';
-      e.target.parentElement.classList.toggle('all', o);
+    const m = e.target.closest('#more');
+    if (m) {
+      const o = $('#fx').hidden;
+      $('#fx').hidden = !o;
+      m.setAttribute('aria-expanded', o);
     }
     if (e.target.id === 'clr') {
       setFilter({});
@@ -166,8 +159,8 @@ export function space(v, id) {
     v.innerHTML = `<div class="empty"><h1 style="font-size:48px">This space is not listed</h1><p style="margin-top:14px">${p ? 'It has not passed all three checks, or its 90 days are up. It comes back after our next visit.' : 'We could not find that listing. It may have been let.'}</p><a class="btn" href="#find">See spaces open now</a></div>`;
     return;
   }
+  seenNow(p);
   const c = AREAS[p.area],
-    dep = p.rent * 2,
     next = new Date(parse(p.checks.visit).getTime() + 90 * 864e5);
   const shots = p.photos.map((k) => pic(k, '100vw', true)),
     source = (k) => (k.startsWith('data:') ? 'Taken ' + nice(p.checks.visit) : 'Sample listing, stock photo'),
@@ -216,11 +209,11 @@ export function space(v, id) {
  <div class="split"><div><h1>${esc(title(p))}</h1><p style="margin-top:18px;max-width:56ch;font-size:19px">${esc(p.desc || '')}</p>
  <dl class="keyf">${key.map(([k, a, b]) => `<div><dt>${icon(k)}<span>${b}</span></dt><dd>${esc(a)}</dd></div>`).join('')}</dl>
  <section style="margin-bottom:64px"><h2 class="sub">Details</h2><div class="rows">${more.map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div></section>
- <section class="report">${stampOf(p.checks.visit, 210)}<div><h2 id="checks-h" tabindex="-1">What we checked</h2><div class="rows"><div><span>Owner’s ID matches the title</span><b class="n">${short(p.checks.docs)}</b></div><div><span>Land search, no cautions</span><b class="n">${short(p.checks.search)}</b></div><div><span>Visited, measured, photographed</span><b class="n">${short(p.checks.visit)}</b></div></div><p class="mute" style="margin-top:12px">We go back by ${nice(iso(next))}.</p></div></section>
+ <section class="report">${stampOf(p.checks.visit, 210)}<div><h2 id="checks-h" tabindex="-1">What we checked</h2><div class="rows"><div><span>Owner’s ID matches the title</span><b class="n">${short(p.checks.docs)}</b></div><div><span>Land search, no cautions</span><b class="n">${short(p.checks.search)}</b></div><div><span>Visited, measured, photographed</span><b class="n">${short(p.checks.visit)}</b></div></div><p class="mute" style="margin-top:12px">We go back by ${nice(iso(next))}. These checks help you decide. They are not legal advice or a guarantee.</p></div></section>
  <section style="margin-top:64px"><h2 class="sub" id="plan-h" tabindex="-1">Floor plan</h2>${plan(p)}<p class="mute">A simple outline from the measured size. Distances to the city and airport are straight lines.</p></section></div>
- <aside><p class="price">${ksh(all(p))}</p><p class="mute" style="margin:8px 0 18px">a month, all in${p.was > p.rent ? `. Rent cut from ${ksh(p.was)} to ${ksh(p.rent)}` : ''}</p><div class="rows"><div><span>Rent</span><b class="n">${ksh(p.rent)}</b></div><div><span>Service charge</span><b class="n">${ksh(p.service)}</b></div><div><span>Deposit, 2 months’ rent</span><b class="n">${ksh(dep)}</b></div><div><span>To move in</span><b class="n">${ksh(dep + all(p))}</b></div></div>
+ <aside><p class="price">${ksh(all(p))}</p><p class="mute" style="margin:8px 0 18px">a month, all in${p.was > p.rent ? `. Rent cut from ${ksh(p.was)} to ${ksh(p.rent)}` : ''}</p><div class="rows"><div><span>Rent</span><b class="n">${ksh(p.rent)}</b></div><div><span>Service charge</span><b class="n">${ksh(p.service)}</b></div><div><span>Deposit and terms</span><b>Agreed in the lease</b></div></div>
  <div style="display:flex;gap:22px;margin:4px 0 22px"><button class="link" data-save="${p.id}" aria-pressed="${state().saved.includes(p.id)}">${state().saved.includes(p.id) ? 'Saved' : 'Save'}</button><a class="link" href="#saved">Compare saved</a></div>
- <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><fieldset class="days"><legend>Pick a day</legend>${days.map((d, i) => `<label><input type="radio" name="day" value="${day(d)}" ${i ? '' : 'checked'}><span>${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b></span></label>`).join('')}</fieldset><fieldset class="days wide"><legend>Time</legend>${['Morning', 'Afternoon'].map((t, i) => `<label><input type="radio" name="time" value="${t.toLowerCase()}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}</fieldset><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Free. Someone from Halisi meets you there. We never take rent or deposits.</p></form><div class="talk"><span>Rather talk first?</span><a class="link" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I have a question about ${title(p)} (${p.id}).`)}">WhatsApp</a><a class="link" href="tel:+${WHATSAPP}">Call</a></div></aside></div>${near.length ? `<section class="near"><div class="top"><h2 class="sub" style="margin:0">More we have seen</h2><a class="link" href="#find">See every space</a></div><div class="grid">${near.map((x) => card(x)).join('')}</div></section>` : ''}<div id="buy"><span><b>${ksh(all(p))}</b>a month, all in</span><button class="btn s">Request a viewing</button></div>`;
+ <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><fieldset class="days"><legend>Pick a day</legend>${days.map((d, i) => `<label><input type="radio" name="day" value="${day(d)}" ${i ? '' : 'checked'}><span>${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b></span></label>`).join('')}</fieldset><fieldset class="days wide"><legend>Time</legend>${['Morning', 'Afternoon'].map((t, i) => `<label><input type="radio" name="time" value="${t.toLowerCase()}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}</fieldset><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Someone from Halisi meets you there. Have your advocate read any lease before you sign.</p></form><div class="talk"><span>Rather talk first?</span><a class="link" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I have a question about ${title(p)} (${p.id}).`)}">WhatsApp</a><a class="link" href="tel:+${WHATSAPP}">Call</a></div></aside></div>${near.length ? `<section class="near"><div class="top"><h2 class="sub" style="margin:0">More we have seen</h2><a class="link" href="#find">See every space</a></div><div class="grid">${near.map((x) => card(x)).join('')}</div></section>` : ''}<div id="buy"><span><b>${ksh(all(p))}</b>a month, all in</span><button class="btn s">Request a viewing</button></div>`;
   v.onclick = (e) => {
     const s = e.target.closest('[data-shot]'),
       t = e.target.closest('[data-to]');
@@ -260,7 +253,7 @@ export function space(v, id) {
       $('#' + bad[0]).focus();
       return;
     }
-    const ok = change((s) =>
+    const ok = change((s) => {
       s.requests.unshift({
         id: 'r' + Date.now(),
         prop: p.id,
@@ -269,8 +262,9 @@ export function space(v, id) {
         by: 'WhatsApp',
         at: iso(),
         status: 'new',
-      }),
-    );
+      });
+      happened(s, 'day', `${d.name.slice(0, 40)} asked to visit`, p.id);
+    });
     clear();
     const t = `Hello Halisi, I would like to view ${title(p)} (${p.id}). ${d.name}, ${d.company}, ${d.phone}. Best time: ${d.day}, ${time}.`;
     f.outerHTML = `<div class="panel" id="v-done" tabindex="-1"><h2 style="font-size:26px">One last step, ${esc(d.name.split(' ')[0])}</h2><p style="margin:12px 0 20px">Send the request to our team on WhatsApp. Your details are already filled in.</p><a class="btn" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a>${ok ? '' : '<p style="margin-top:14px">This browser is full, so the request is not saved here. WhatsApp still works.</p>'}</div>`;
@@ -290,7 +284,6 @@ export function saved(v) {
     R = [
       ['All in, a month', (p) => ksh(all(p)), all, 1],
       ['Per sq ft', (p) => 'KSh ' + Math.round(all(p) / p.size), (p) => Math.round(all(p) / p.size), 1],
-      ['To move in', (p) => ksh(p.rent * 2 + all(p)), (p) => p.rent * 2 + all(p), 1],
       ['Size', (p) => p.size.toLocaleString('en-KE') + ' sq ft', (p) => p.size, 0],
       ['Power', (p) => p.power],
       ['Loading bays', (p) => p.bays || 'None'],
@@ -351,25 +344,16 @@ export function shortlist(v) {
 
 const num = (s) => Number(String(s).replace(/[^\d.]/g, '')) || 0;
 export function list(v) {
-  v.innerHTML = `<div class="duo"><div><h1 style="font-size:clamp(40px,5vw,72px)">Put your space through the checks.</h1><p style="margin:20px 0 40px;font-size:19px" class="mute">Free to list. We call you, check the papers, then visit. Not every space gets in.</p>
+  v.innerHTML = `<div class="duo"><div><h1 style="font-size:clamp(40px,5vw,72px)">Ask to be listed.</h1><p style="margin:20px 0 40px;font-size:19px" class="mute">It is free. We call you, look at the papers, then come and see it.</p>
  <form class="fields" id="ls" novalidate><div class="two"><div><label for="l-type">Type</label><select id="l-type" name="type"><option>Office</option><option>Godown</option><option>Shop</option></select></div><div><label for="l-area">Area</label><select id="l-area" name="area">${Object.keys(
    AREAS,
  )
    .map((a) => `<option>${a}</option>`)
    .join(
      '',
-   )}</select></div></div><div class="two"><div><label for="l-size">Size, sq ft</label><input id="l-size" name="size" inputmode="numeric" required></div><div><label for="l-rent">Rent a month, KSh</label><input id="l-rent" name="rent" inputmode="numeric" required></div></div><div class="two"><div><label for="l-serv">Service charge, KSh</label><input id="l-serv" name="service" inputmode="numeric" placeholder="0"></div><div><label for="l-pow">Power</label><select id="l-pow" name="power"><option>Single phase</option><option>3-phase</option></select></div></div><div class="two"><div><label for="l-name">Your name</label><input id="l-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="l-ph">Phone</label><input id="l-ph" name="phone" type="tel" autocomplete="tel" required></div></div><p id="l-fee" aria-live="polite">Free to list. You pay Halisi once, when a tenant signs.</p><p class="mute" style="font-size:15px">Your phone number, ID and title are never shown on the site.</p><p id="l-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn" style="justify-self:start">Send for checking</button></form></div><div class="side">${pic('godown-a', '50vw')}</div></div>`;
+   )}</select></div></div><div class="two"><div><label for="l-size">Size, sq ft</label><input id="l-size" name="size" inputmode="numeric" required></div><div><label for="l-rent">Rent a month, KSh</label><input id="l-rent" name="rent" inputmode="numeric" required></div></div><div class="two"><div><label for="l-serv">Service charge, KSh</label><input id="l-serv" name="service" inputmode="numeric" placeholder="0"></div><div><label for="l-pow">Power</label><select id="l-pow" name="power"><option>Single phase</option><option>3-phase</option></select></div></div><div class="two"><div><label for="l-name">Your name</label><input id="l-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="l-ph">Phone</label><input id="l-ph" name="phone" type="tel" autocomplete="tel" required></div></div><p class="mute" style="font-size:15px">Nothing is fixed yet. We agree everything with you in writing first. Your phone number, ID and title are not shown on the site.</p><p id="l-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn" style="justify-self:start">Ask to be listed</button></form></div><div class="side">${pic('godown-a', '50vw')}</div></div>`;
   const f = $('#ls'),
-    clear = draft(f),
-    fee = () => {
-      const r = Math.min(99999999, num($('#l-rent').value) || 0);
-      $('#l-fee').innerHTML =
-        r < 1000
-          ? 'Free to list. You pay Halisi once, when a tenant signs.'
-          : `When a tenant signs, you pay Halisi once: <b>${ksh(r)}</b> for a lease of 3 years or more, <b>${ksh(r / 2)}</b> for 1 to 2 years.`;
-    };
-  $('#l-rent').addEventListener('input', fee);
-  fee();
+    clear = draft(f);
   f.onsubmit = (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)),
@@ -416,257 +400,39 @@ export function list(v) {
         note: `From ${d.name}, ${d.phone}. Papers to collect.`,
         mine: true,
       });
+      happened(s, 'build', `${d.name.slice(0, 40)} asked to be listed`, id);
     });
     clear();
     const p = prop(id),
       t = `Hello Halisi, please check my space. ${d.type}, ${d.area}, ${p.size} sq ft, rent KSh ${p.rent} a month, service charge KSh ${p.service}, ${d.power}. ${d.name}, ${d.phone}.`;
-    f.outerHTML = `<div class="panel" id="l-done" tabindex="-1"><h2 style="font-size:28px">One last step, ${esc(d.name.trim().split(' ')[0])}</h2><p style="margin:12px 0 20px">Send your space to our team on WhatsApp. The details are already filled in.</p><a class="btn" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a><p style="margin-top:16px">${ok ? `Saved on this device as ${id}. <a class="link" href="#owner">See it in your portal</a>` : 'This browser is full, so nothing was saved here. WhatsApp still works.'}</p></div>`;
+    f.outerHTML = `<div class="panel" id="l-done" tabindex="-1"><h2 style="font-size:28px">One last step, ${esc(d.name.trim().split(' ')[0])}</h2><p style="margin:12px 0 20px">Send your space to our team on WhatsApp. The details are already filled in.</p><a class="btn" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a><p style="margin-top:16px">${ok ? `Saved on this device as ${id}. We call you next.` : 'This browser is full, so nothing was saved here. WhatsApp still works.'}</p></div>`;
     $('#l-done').focus();
   };
 }
 
-export function owner(v) {
-  const s = state(),
-    L = s.props.filter((p) => p.owner === 'mwangi').reverse(),
-    ids = L.map((p) => p.id),
-    rq = s.requests.filter((r) => ids.includes(r.prop)),
-    o = s.offer,
-    op = prop(o.prop),
-    order = ['docs', 'search', 'visit', 'live'];
-  v.innerHTML = `<div class="top"><h1>Your spaces</h1><a class="btn" href="#list">Add a space</a></div><div class="stats"><div><b>${L.reduce((a, p) => a + (p.views || 0), 0)}</b><span>views this month</span></div><div><b>${rq.length}</b><span>viewing ${rq.length === 1 ? 'request' : 'requests'}</span></div><div><b>${L.filter(fresh).length}</b><span>live now</span></div></div>
- ${L.map((p) => {
-   const at = order.indexOf(p.stage),
-     t = [
-       ['Documents', p.checks.docs],
-       ['Land search', p.checks.search],
-       ['Site visit', p.checks.visit],
-       ['Live', p.stage === 'live' ? p.checks.visit : ''],
-     ];
-   return `<article class="prop">${p.photos[0] ? pic(p.photos[0], '220px') : `<div style="aspect-ratio:4/3;background:var(--mist)">${none}</div>`}<div><h2 style="font-size:28px">${esc(title(p))}</h2><p class="mute" style="margin-top:6px">${p.id} · ${p.size.toLocaleString('en-KE')} sq ft · ${ksh(p.rent)} a month</p>
- ${p.stage === 'failed' ? `<div class="ask" style="margin-top:20px"><p><b>This space did not pass.</b> ${esc(p.note || '')} Fix it and send it again.</p><button class="btn s" data-again="${p.id}">Send again</button></div>` : `<ol class="steps">${t.map(([n, d], i) => `<li class="${d ? 'ok' : i === at ? 'now' : ''}">${n}<small>${d ? short(d) : i === at ? 'In progress' : 'Waiting'}</small></li>`).join('')}</ol>`}
- ${p.stage === 'search' && !p.approved ? `<div class="ask"><p><b>One step is yours.</b> Approve our search request on Ardhisasa, then tell us here.</p><button class="btn s" data-appr="${p.id}">I have approved it</button></div>` : ''}
- ${o.prop === p.id && p.stage === 'live' ? (o.status === 'open' ? `<div class="ask"><p><b>You have an offer.</b> A logistics company offers ${ksh(o.rent)} a month for ${o.years} years. Our fee would be ${ksh(o.rent)}, once, after their first rent clears.</p><span style="display:flex;gap:10px"><button class="btn s" data-offer="accepted">Accept</button><button class="btn s q" data-offer="declined">Decline</button></span></div>` : `<div class="ask"><p>${o.status === 'accepted' ? `<b>Offer accepted.</b> We are preparing the lease. Fee due: ${ksh(o.rent)}, after the first rent clears.` : '<b>Offer declined.</b> Your space stays open to others.'}</p><button class="link" data-offer="open">Undo</button></div>`) : ''}</div></article>`;
- }).join('')}`;
-  v.onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.appr) {
-      change((s) => {
-        prop(b.dataset.appr).approved = true;
-      });
-      toast('Thank you. Our team finishes the search now.');
-      owner(v);
-    }
-    if (b.dataset.offer) {
-      change((s) => {
-        s.offer.status = b.dataset.offer;
-      });
-      owner(v);
-    }
-    if (b.dataset.again) {
-      change(() => {
-        const p = prop(b.dataset.again);
-        p.stage = 'docs';
-        p.checks = {};
-        p.approved = false;
-        p.note = 'Sent again by the owner.';
-      });
-      owner(v);
-    }
+export function about(v) {
+  const STEPS = [
+    ['You ask', 'Tell us where the space is. It is free.'],
+    ['We check the papers', 'ID, title deed and KRA PIN, then an official land search.'],
+    ['We visit', 'We measure it, test the power and take our own photos.'],
+    ['People come to see it', 'We bring them on a day that suits you. You choose who gets the space.'],
+  ];
+  v.innerHTML = `<div class="about"><h1>How we do it.</h1><p class="big">We meet every space in person before it carries our name.</p>
+ <div class="draw"><div class="hold"><div class="sh plan" data-sheet="plan" data-steps="1"></div><button type="button" class="btn s q" id="pencil" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500 17.500 10"/></svg><span>Pick up the pencil</span></button></div><ol>${STEPS.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></div>
+ <div class="who"><div class="sh sun" data-sheet="sun"></div><div><h2>Who we are</h2><p>Halisi is Swahili for genuine. That is the whole idea. We are a small team, and Halisi is made by Vora. Our checks help you decide. They are not legal advice or a guarantee, so have your own advocate read any lease before you sign.</p><p><a class="btn" href="#list">Ask to be listed</a> <a class="btn q" href="#find">Find a space</a></p></div></div></div>`;
+  const plan = $('.draw .plan', v),
+    li = $$('.draw li', v);
+  pencil(plan, $('#pencil'));
+  // the plan is drawn a little further with each step you read
+  const step = () => {
+    if (!plan.isConnected) return removeEventListener('scroll', step);
+    const line = innerHeight * (innerWidth > 820 ? 0.72 : 0.86),
+      n = calm() ? 4 : li.filter((e) => e.getBoundingClientRect().top < line).length;
+    grow(plan, n);
+    li.forEach((e, i) => e.classList.toggle('on', i < n));
   };
-}
-
-let stage = 0;
-export function team(v) {
-  const s = state(),
-    col = (k) => s.props.filter((p) => p.stage === k),
-    due = s.props.filter((p) => p.stage === 'live' && !fresh(p)),
-    rq = s.requests;
-  const job = (p, body) =>
-      `<article class="job"><h3>${esc(title(p))}</h3><p class="mute">${p.id} · ${p.size.toLocaleString('en-KE')} sq ft</p>${p.note && p.stage !== 'live' ? `<p>${esc(p.note)}</p>` : ''}<div class="do">${body}</div></article>`,
-    nil = '<p class="mute" style="padding:12px 0">Nothing here.</p>',
-    stages = [
-      ['Papers', col('docs')],
-      ['Search', col('search')],
-      ['Visit', col('visit').concat(due)],
-      ['Live', col('live').filter(fresh)],
-    ],
-    C = (n, l, f) =>
-      `<section aria-label="${n}"><h2>${n}<span>${l.length}</span></h2>${l.map(f).join('') || nil}</section>`;
-  v.innerHTML = `<div class="top"><div><h1>Checks</h1><p class="mute">A space moves right only when it passes. Nothing skips a column.</p></div></div><div class="seg stages" role="group" aria-label="Stage">${stages.map(([n, l], i) => `<button type="button" data-st="${i}" aria-pressed="${i === stage}">${n} ${l.length}</button>`).join('')}</div><div class="board" data-stage="${stage}">
- ${C('Documents', col('docs'), (p) => job(p, `<button class="btn s" data-go="${p.id}">Papers match</button><button class="link" data-fail="${p.id}">Fail</button>`))}
- ${C('Land search', col('search'), (p) => job(p, p.approved ? `<button class="btn s" data-go="${p.id}">Title is clean</button><button class="link" data-fail="${p.id}">Fail</button>` : '<span class="mute">Waiting for the owner to approve</span>'))}
- ${C('Site visit', col('visit').concat(due), (p) => job(p, `<a class="btn s" href="#visit-${p.id}">Start visit</a><button class="link" data-fail="${p.id}">Fail</button>`))}
- ${C('Live', col('live').filter(fresh), (p) => job(p, `<span class="mute">Visit again in ${90 - daysSince(p.checks.visit)} days</span><a class="link" href="#space-${p.id}">Open</a>`))}</div>
- <h2 class="sub" style="margin-top:60px">Viewing requests</h2><div class="rows">${rq.length ? rq.map((r) => `<div style="align-items:center;flex-wrap:wrap"><span><b>${esc(r.name)}</b>, ${esc(r.company)}<br><span class="mute">${r.prop ? `<a href="#space-${esc(r.prop)}">${esc(r.prop)}</a>, ` : ''}${esc(r.day)}, asked ${short(r.at)}${r.phone ? ', ' + esc(r.phone) : ''}</span></span><button class="btn s ${r.status === 'done' ? 'q' : ''}" data-req="${esc(r.id)}">${r.status === 'done' ? 'Done, reopen' : 'Mark as done'}</button></div>`).join('') : nil}</div>
- ${
-   col('failed').length
-     ? `<h2 class="sub" style="margin-top:60px">Did not pass</h2><div class="rows">${col('failed')
-         .map(
-           (p) =>
-             `<div><span>${esc(title(p))}, ${p.id}</span><span class="mute">${esc(p.note || '')}</span></div>`,
-         )
-         .join('')}</div>`
-     : ''
- }`;
-  v.onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const x = b.dataset;
-    if (x.st) {
-      stage = +x.st;
-      team(v);
-      $(`[data-st="${stage}"]`).focus();
-    }
-    if (x.go) {
-      change(() => {
-        const p = prop(x.go),
-          k = p.stage;
-        p.checks[k] = iso();
-        p.stage = k === 'docs' ? 'search' : 'visit';
-        p.note = k === 'docs' ? 'Search request sent to the owner.' : 'Ready for a visit.';
-      });
-      team(v);
-    }
-    if (x.fail) {
-      change(() => {
-        const p = prop(x.fail);
-        p.note =
-          { docs: 'The papers did not match.', search: 'The land search showed a problem.' }[p.stage] ||
-          'The site visit did not match the listing.';
-        p.stage = 'failed';
-      });
-      toast('Taken off the board. The owner sees why.');
-      team(v);
-    }
-    if (x.req) {
-      change((s) => {
-        const r = s.requests.find((r) => r.id === x.req);
-        r.status = r.status === 'done' ? 'new' : 'done';
-      });
-      team(v);
-    }
-  };
-}
-
-const MUST = [
-  'Met the owner or caretaker',
-  'Space matches the listing',
-  'Empty, or free date confirmed',
-  'Power and meter tested',
-  'A neighbour confirms the owner',
-  'No visible structural damage',
-];
-const shrink = (f) =>
-  new Promise((ok, no) => {
-    const u = URL.createObjectURL(f),
-      i = new Image();
-    i.onload = () => {
-      const k = Math.min(1, 900 / Math.max(i.width, i.height)),
-        c = document.createElement('canvas');
-      c.width = i.width * k;
-      c.height = i.height * k;
-      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(u);
-      ok(c.toDataURL('image/jpeg', 0.72));
-    };
-    i.onerror = () => {
-      URL.revokeObjectURL(u);
-      no();
-    };
-    i.src = u;
-  });
-export function visit(v, id) {
-  const p = prop(id);
-  if (!p || !(p.stage === 'visit' || (p.stage === 'live' && !fresh(p)))) {
-    v.innerHTML = `<div class="empty"><h1 style="font-size:48px">No visit due here</h1><p style="margin-top:14px">This space is not waiting for a site visit.</p><a class="btn" href="#team">Back to checks</a></div>`;
-    return;
-  }
-  let ph = [...p.photos];
-  v.innerHTML = `<div class="narrow"><a class="link" href="#team">Back to checks</a><h1 style="font-size:clamp(38px,6vw,68px);margin:14px 0 10px">${esc(title(p))}</h1><p class="mute">${p.id}. Every line must pass before it can go live.</p><form id="vf" style="margin-top:34px" novalidate><h2 class="sub" id="mc"></h2>${MUST.map((m, i) => `<label class="check" for="m${i}"><input type="checkbox" id="m${i}">${m}</label>`).join('')}
- <h2 class="sub" style="margin-top:44px">Measure</h2><div class="two"><div><label for="m-size">Size, sq ft</label><input id="m-size" inputmode="numeric" value="${p.size}"></div><div><label for="m-ceil">Ceiling, m</label><input id="m-ceil" inputmode="decimal" value="${p.ceiling}"></div><div><label for="m-bays">Loading bays</label><input id="m-bays" inputmode="numeric" value="${p.bays}"></div><div><label for="m-park">Parking</label><input id="m-park" inputmode="numeric" value="${p.parking}"></div></div>
- <div style="margin-top:22px"><label for="m-desc">What a tenant should know</label><textarea id="m-desc" rows="3" maxlength="400">${esc(p.desc)}</textarea></div>
- <h2 class="sub" style="margin-top:44px">Photos</h2><div class="thumbs" id="th"></div><p class="mute" style="font-size:15px">Wide, level, in daylight. The space, not people. Add 1 to 6.</p><p style="margin:8px 0 26px"><button type="button" class="link" id="smp">Use a stock photo for now</button></p><button class="btn" id="sub" style="width:100%" disabled></button></form></div>`;
-  const f = $('#vf'),
-    ref = () => {
-      const n = $$('.check input', f).filter((c) => c.checked).length;
-      $('#mc').textContent = `Must pass, ${n} of 6`;
-      const b = $('#sub');
-      b.disabled = n < 6 || !ph.length;
-      b.textContent =
-        n < 6 ? `${6 - n} still to pass` : !ph.length ? 'Add at least one photo' : 'Stamp it and go live';
-    },
-    th = () => {
-      $('#th').innerHTML =
-        ph
-          .map(
-            (k, i) =>
-              `<button type="button" data-rm="${i}" aria-label="Remove photo ${i + 1}" style="border:0;padding:0;background:none">${pic(k, '25vw')}</button>`,
-          )
-          .join('') +
-        (ph.length < 6
-          ? '<label for="fi">Add photo<input type="file" id="fi" accept="image/*" multiple></label>'
-          : '');
-      ref();
-    };
-  th();
-  f.onclick = (e) => {
-    const b = e.target.closest('[data-rm]');
-    if (b) {
-      ph.splice(+b.dataset.rm, 1);
-      th();
-    }
-    if (e.target.id === 'smp') {
-      const k = { Office: 'office-c', Shop: 'shop', Godown: 'godown-b' }[p.type];
-      if (!ph.includes(k) && ph.length < 6) ph.push(k);
-      th();
-    }
-  };
-  f.onchange = async (e) => {
-    if (e.target.id === 'fi') {
-      let bad = 0;
-      for (const x of [...e.target.files].slice(0, 6 - ph.length)) {
-        try {
-          ph.push(await shrink(x));
-        } catch {
-          bad++;
-        }
-      }
-      th();
-      if (bad) toast('One file was not a photo we can read.');
-    } else ref();
-  };
-  f.onsubmit = (e) => {
-    e.preventDefault();
-    if ($('#sub').disabled) return;
-    if (num($('#m-size').value) < 50) {
-      toast('Please add the measured size.');
-      $('#m-size').focus();
-      return;
-    }
-    const old = JSON.stringify(p);
-    const ok = change(() => {
-      Object.assign(p, {
-        size: num($('#m-size').value),
-        ceiling: num($('#m-ceil').value) || p.ceiling,
-        bays: num($('#m-bays').value),
-        parking: num($('#m-park').value),
-        desc: $('#m-desc').value.trim(),
-        photos: ph,
-        stage: 'live',
-        note: '',
-        tenure: p.tenure === 'To confirm' ? 'Leasehold' : p.tenure,
-      });
-      p.checks.visit = iso();
-      p.checks.docs ??= iso();
-      p.checks.search ??= iso();
-    });
-    if (!ok) {
-      change(() => Object.assign(p, JSON.parse(old)));
-      toast('Those photos are too big for this browser. Remove one and try again.');
-      return;
-    }
-    toast('Stamped. It is live now.', ['Open it', '#space-' + p.id]);
-    location.hash = '#space-' + p.id;
-  };
+  addEventListener('scroll', step, { passive: true });
+  // once more when the drawing has arrived
+  requestAnimationFrame(step);
+  setTimeout(step, 700);
 }

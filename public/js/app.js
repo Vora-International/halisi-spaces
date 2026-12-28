@@ -1,5 +1,5 @@
-import { reset, prop, liveProps, toggleSave, isSaved } from './store.js';
-import { $, $$, lockup, toast, wa } from './ui.js';
+import { reset, prop, state, liveProps, toggleSave, isSaved } from './store.js';
+import { $, $$, stacked, toast, wa } from './ui.js';
 import { card, title } from './card.js';
 import { motion } from './home.js';
 import { VORA, RENT, WHATSAPP } from './config.js';
@@ -17,7 +17,7 @@ const { open: openMenu, isOpen } = nav({
   bar,
   menu,
   drop: $('#drop'),
-  logo: lockup('spaces', 30),
+  logo: stacked(38),
   action: ['Ask to be listed', '#list'],
   links: [
     {
@@ -37,13 +37,21 @@ const { open: openMenu, isOpen } = nav({
     { name: 'How we do it', href: '#about' },
     { name: 'Saved', href: '#saved' },
   ],
-  small: [],
+  tiles: [
+    ['Offices', 'office-c-m', '#find-Office', 'Office'],
+    ['Godowns', 'godown-a-m', '#find-Godown', 'Godown'],
+    ['Shops', 'shop-m', '#find-Shop', 'Shop'],
+  ],
+  count: (k) => liveProps().filter((p) => p.type === k).length,
+  saved: () => state().saved.length,
+  talk: [wa('Hello Halisi, I have a question.'), 'tel:+' + WHATSAPP],
 });
 $$('[data-rent]').forEach((a) => (a.href = RENT));
 $('#foot').innerHTML =
-  `<div class="sh stand" data-sheet="front"></div><div class="wrap"><div class="f-top"><a href="#home" aria-label="Halisi Spaces, home">${lockup('spaces', 34)}</a><p>Halisi is Swahili for genuine.</p></div>
-<nav aria-label="Footer"><div><b>Spaces</b><a href="/offices">Offices</a><a href="/godowns">Godowns</a><a href="/shops">Shops</a></div><div><b>Halisi</b><a href="/about">How we do it</a><a href="#list">Ask to be listed</a><a href="${RENT}">Halisi Rent</a></div><div><b>Talk to us</b><a id="talk" href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}</a></div></nav>
-<div class="end"><span>© ${new Date().getFullYear()} Halisi</span><a href="${VORA}" target="_blank" rel="noopener" id="vora">Made by Vora</a><a href="#privacy">Privacy</a><small>Listings shown now are samples with stock photos from Unsplash. Map © OpenStreetMap.</small></div></div>`;
+  `<div class="wrap"><div class="f-go"><h2>Looking for a space, or have one?</h2><p><a class="btn" href="#find">Find a space</a> <a class="btn q" href="#list">Ask to be listed</a></p></div>
+<nav aria-label="Footer"><div><a href="/offices">Offices</a><a href="/godowns">Godowns</a><a href="/shops">Shops</a></div><div><a href="/about">How we do it</a><a href="${RENT}">Halisi Rent</a><a href="#privacy">Privacy</a></div><div><a id="talk" href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}</a></div></nav></div>
+<a class="f-word" href="#home" aria-label="Halisi Spaces, home"><span class="sh word" data-sheet="word"></span></a>
+<div class="wrap end"><span>© ${new Date().getFullYear()} Halisi</span><a href="${VORA}" target="_blank" rel="noopener" id="vora">Made by Vora</a><small>Listings shown now are samples with stock photos from Unsplash. Map © OpenStreetMap.</small></div>`;
 // routes
 const ROUTES = {
   find: S.find,
@@ -67,11 +75,11 @@ const NAMES = {
   find: 'Find a space',
   saved: 'Saved spaces',
   shortlist: 'Private shortlist',
-  list: 'List your space',
+  list: 'Ask to be listed',
   about: 'How we do it',
   privacy: 'Privacy',
 };
-const HOME = 'Offices, godowns and shops to let in Nairobi | Halisi Spaces';
+const HOME = 'Halisi Spaces | Offices, godowns and shops in Nairobi';
 let cur = '',
   pos = {},
   from = null; // the card photo that was pressed
@@ -148,8 +156,8 @@ function show() {
       view.innerHTML = `<div class="empty"><h1 style="font-size:48px">That page is not here</h1><p style="margin-top:14px">The link may be old or mistyped.</p><a class="btn" href="#home">Go to the start</a></div>`;
     if (location.hash || !start)
       document.title =
-        (a ? title(prop(a[2]) || { type: 'Space', area: 'not listed' }) : NAMES[h] || 'Not found') +
-        ' | Halisi';
+        'Halisi Spaces | ' +
+        (a ? title(prop(a[2]) || { type: 'Space', area: 'not listed' }) : NAMES[h] || 'Not found');
     sheets(view);
     if (!same) scrollTo(0, back ? pos[h] || 0 : 0);
     if (cur) view.focus({ preventScroll: true });

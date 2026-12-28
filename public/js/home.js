@@ -27,11 +27,22 @@ export function motion(home) {
     row = $('#feat'),
     own = $('#own .band'),
     still = calm();
-  say.innerHTML = say.textContent
-    .split(' ')
-    .map((w) => `<span>${w}</span>`)
-    .join(' ');
-  const spans = $$('span', say);
+  // every word gets its own span; the small pictures and the pen stroke stay as they are
+  const wrap = (n) => {
+    for (const k of [...n.childNodes])
+      if (k.nodeType === 3)
+        k.replaceWith(
+          ...k.textContent.split(/(\s+)/).map((w) => {
+            if (!w.trim()) return document.createTextNode(w);
+            const e = document.createElement('span');
+            e.textContent = w;
+            return e;
+          }),
+        );
+      else if (k.matches('.ul')) wrap(k);
+  };
+  if (!$('span:not(.ul)', say)) wrap(say);
+  const spans = $$('span:not(.ul)', say);
   // numbers count up once, when you reach them
   const count = (el) => {
     const n = +el.dataset.n,

@@ -199,7 +199,23 @@ const seed = () => ({
       at: ago(6),
       status: 'yes',
     },
+    {
+      id: 'r3',
+      staff: 's2',
+      prop: 'HS-0142',
+      name: 'Wanjiru M.',
+      company: 'Sample Foods',
+      phone: '',
+      by: 'WhatsApp',
+      day: soon(-5, 'morning'),
+      at: ago(9),
+      status: 'done',
+      said: 'Liked the roof lights and the three doors.',
+    },
   ],
+  // the owner's own details, and days they cannot open the space
+  me: { name: '', phone: '', email: '' },
+  shut: [],
   saved: [],
   // the owner portal: papers, agreements and how often each space was opened, day by day
   files: [
@@ -224,7 +240,7 @@ const seed = () => ({
     'HS-0148': fortnight([2, 3, 5, 4, 2, 3, 6, 4, 5, 3, 4, 7, 5, 6]),
     'HS-0144': fortnight([1, 2, 2, 4, 3, 2, 1, 5, 3, 4, 2, 3, 4, 3]),
   },
-  offer: { prop: 'HS-0142', rent: 375000, years: 3, status: 'open' },
+  offer: { prop: 'HS-0142', rent: 375000, years: 3, status: 'open', by: 'r3' },
   seq: 166,
 });
 let S;
@@ -269,7 +285,7 @@ addEventListener('storage', (e) => {
   }
 });
 export const prop = (id) => S.props.find((p) => p.id === id);
-export const fresh = (p) => p.stage === 'live' && daysSince(p.checks.visit) <= 90;
+export const fresh = (p) => p.stage === 'live' && !p.off && daysSince(p.checks.visit) <= 90;
 export const liveProps = () => S.props.filter(fresh);
 export const isSaved = (id) => S.saved.includes(id);
 export const toggleSave = (id) =>
@@ -278,6 +294,20 @@ export const toggleSave = (id) =>
   });
 export const ksh = (n) => 'KSh ' + Math.round(n).toLocaleString('en-KE');
 // someone opened this space
+// the day somebody asked for, as a date, and the hour it starts
+export const dateOf = (r) => {
+  const m = /(\d{1,2}) ([A-Z][a-z]{2})/.exec(r.day || '');
+  if (!m) return '';
+  const now = new Date(),
+    all = [-1, 0, 1].map((k) => new Date(`${m[2]} ${m[1]} ${now.getFullYear() + k}`)),
+    near = all.sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
+  return isNaN(near) ? '' : iso(near);
+};
+export const hourOf = (r) => r.time || (/afternoon/.test(r.day) ? '14:00' : '10:00');
+// writes a date the way the viewing form does
+export const dayText = (d, time) =>
+  parse(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) +
+  (+time.slice(0, 2) < 12 ? ', morning' : ', afternoon');
 export const seenNow = (p) =>
   change((s) => {
     p.views = (p.views || 0) + 1;

@@ -1,6 +1,6 @@
 import { WHATSAPP } from './config.js';
-import { mark, lockup, stamp } from './logo.js';
-export { mark, lockup, stamp };
+import { mark, lockup, stacked, stamp } from './logo.js';
+export { mark, lockup, stacked, stamp };
 export const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (s) =>

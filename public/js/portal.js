@@ -1,6 +1,6 @@
 // What the three portals share: the frame, the rows, the sheets and the small charts.
 import { state, prop, ago, parse, STAFF } from './store.js';
-import { $, $$, esc, lockup, wa } from './ui.js';
+import { $, $$, esc, stacked, wa } from './ui.js';
 import { pic, title } from './card.js';
 export const I = (d) =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -30,7 +30,7 @@ export const A = {
 // tabs: { key: [name, icon path, draw] }. dots(): which tabs have something waiting
 export function portal({ name, tabs, dots = () => ({}), ask, sample, after = {} }) {
   $('#ohead').innerHTML =
-    `<a href="/" aria-label="Halisi Spaces, home">${lockup('spaces', 24)}</a>${name ? `<span class="who">${name}</span>` : ''}<nav aria-label="Portal">${Object.entries(
+    `<a href="/" aria-label="Halisi Spaces, home">${stacked(38)}</a>${name ? `<span class="who">${name}</span>` : ''}<nav aria-label="Portal">${Object.entries(
       tabs,
     )
       .map(([k, [n, d]]) => `<a href="#${k}" aria-label="${n}">${I(d)}<span>${n}</span></a>`)

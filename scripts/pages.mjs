@@ -9,7 +9,7 @@ const PAGES = [
     'offices',
     'Office',
     'Offices to let in Nairobi',
-    'Office space to let in Nairobi, from small rooms to whole floors. Our team visits, measures and searches the title of each one before you see it.',
+    'Office space to let in Nairobi, from small rooms to whole floors. Our own team visits and searches the title of each one before you see it.',
   ],
   [
     'godowns',
@@ -21,7 +21,7 @@ const PAGES = [
     'shops',
     'Shop',
     'Shops to let in Nairobi',
-    'Shops and retail space to let in Nairobi. Our team visits, measures and searches the title of each one before you see it.',
+    'Shops and retail space to let in Nairobi. Our own team visits and searches the title of each one before you see it.',
   ],
   [
     'about',
@@ -37,9 +37,9 @@ const swap = (s, a, b) => {
 for (const [path, type, name, text] of PAGES) {
   let s = home;
   s = swap(s, /<html lang="en-KE">/, `<html lang="en-KE" data-start="${type ? 'find-' + type : path}">`);
-  s = swap(s, /<title>.*?<\/title>/, `<title>${name} | Halisi Spaces</title>`);
+  s = swap(s, /<title>.*?<\/title>/, `<title>Halisi Spaces | ${name}</title>`);
   s = swap(s, /(<meta name="description" content=")[^"]*/, `$1${text}`);
-  s = swap(s, /(<meta property="og:title" content=")[^"]*/, `$1${name} | Halisi Spaces`);
+  s = swap(s, /(<meta property="og:title" content=")[^"]*/, `$1Halisi Spaces | ${name}`);
   s = swap(s, /(<meta property="og:description" content=")[^"]*/, `$1${text}`);
   s = swap(s, /(<meta property="og:url" content=")[^"]*/, `$1${site}/${path}`);
   s = swap(s, /(<link rel="canonical" href=")[^"]*/, `$1${site}/${path}`);

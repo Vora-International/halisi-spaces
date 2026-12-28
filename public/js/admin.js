@@ -17,11 +17,13 @@ import {
 import { $, $$, esc, toast, wa } from './ui.js';
 import { pic, title } from './card.js';
 import { spot, MAP, CREDIT, face } from './map.js';
+import { page, pdf, make, freeze } from './paper.js';
+import { VERSION } from './terms.js';
 import * as P from './portal.js';
 const { A, I, row, act, what, thumb, leaf, when, nothing, face1, staffName } = P;
 const ids = () => state().props.map((p) => p.id),
   col = (k) => state().props.filter((p) => p.stage === k),
-  due = () => state().props.filter((p) => p.stage === 'live' && !fresh(p)),
+  due = () => state().props.filter((p) => p.stage === 'live' && !p.off && !fresh(p)),
   waiting = () => state().requests.filter((r) => r.status === 'new');
 const sheet = (h, a) => {
   const d = P.sheet(h, a);
@@ -41,6 +43,17 @@ const NEXT = {
   live: 'Visit again',
 };
 const todo = () => [
+  ...state()
+    .deals.filter((a) => a.wait)
+    .map((a) =>
+      row(
+        'paper',
+        a.id,
+        `<span class="th doc">${I(A.paper)}</span>`,
+        'The owner asks to amend',
+        what(a.prop),
+      ),
+    ),
   ...waiting().map((r) => row('req', r.id, leaf(r), `${esc(r.name)} wants to visit`, what(r.prop))),
   ...col('docs').map((p) => row('sp', p.id, thumb(p), NEXT.docs, what(p.id))),
   ...col('search')
@@ -114,10 +127,10 @@ const V = {
     return `<h1>Viewings</h1>${a.length ? `<h2>To answer<small>${a.length}</small></h2><div class="card-l">${a.map(one).join('')}</div>` : ''}${b.length ? `<h2>Answered</h2><div class="card-l">${b.map(one).join('')}</div>` : ''}${l.length ? '' : nothing('Nobody has asked yet.')}`;
   },
   papers() {
-    return `<h1>Papers</h1><h2>Agreements</h2><div class="sheets"><button class="pg new" data-send><span class="mini">${I(A.plus)}</span><b>Send one</b><span>The owner reads and signs it in their portal</span></button>${state()
+    return `<h1>Papers</h1><h2>Agreements</h2><div class="sheets"><button class="pg new" data-send><span class="mini">${I(A.plus)}</span><span class="ptx"><b>Send an agreement</b><span>Fill in what you agreed. The terms are already set.</span></span></button>${state()
       .deals.map(
         (a) =>
-          `<button class="pg ${a.sign ? 'done' : ''}" data-paper="${a.id}"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i>${a.sign ? '<svg viewBox="0 0 90 30"><path d="M4 21c9-17 15-17 12-3s8 2 13-6 6 12 13 5 8-9 14-2 14 3 26-6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>' : '<u></u>'}</span><b>${esc(a.name)}</b><span>${what(a.prop)}</span><em>${a.sign ? 'Signed ' + short(a.sign.at) : 'Waiting since ' + short(a.at)}</em></button>`,
+          `<button class="pg ${a.sign ? 'done' : ''}" data-paper="${a.id}"><span class="mini" aria-hidden="true">${page(a)}</span><span class="ptx"><b>${esc(a.name)}</b><span>${what(a.prop)}</span><em>${a.sign ? 'Signed ' + short(a.sign.at) : a.wait ? 'Needs your answer' : 'Waiting since ' + short(a.at)}</em></span></button>`,
       )
       .join('')}</div>`;
   },
@@ -133,7 +146,7 @@ const V = {
       ['opened', P.sum(n)],
       ['asked to visit', r.length],
       ['came', r.filter((x) => x.status === 'done').length],
-    ])}<h2>Most opened</h2><div class="card-l rank">${l.map(([p, k]) => `<button class="row" data-sp="${p.id}">${thumb(p)}<span class="tx"><b>${what(p.id)}</b><i style="--w:${((k / top) * 100).toFixed(0)}%"></i></span><b>${k}</b></button>`).join('')}</div><h2>The team</h2><div class="card-l">${STAFF.map(([k, m]) => `<div class="row">${face1(k)}<span class="tx"><b>${esc(m)}</b><span>${state().props.filter((p) => p.staff === k && (p.stage === 'visit' || (p.stage === 'live' && !fresh(p)))).length} spaces to check, ${r.filter((x) => x.staff === k && ['new', 'yes'].includes(x.status)).length} viewings to host</span></span></div>`).join('')}</div>`;
+    ])}<h2>Most opened</h2><div class="card-l rank">${l.map(([p, k]) => `<button class="row" data-sp="${p.id}">${thumb(p)}<span class="tx"><b>${what(p.id)}</b><i style="--w:${((k / top) * 100).toFixed(0)}%"></i></span><b>${k}</b></button>`).join('')}</div><h2>The team</h2><div class="card-l">${STAFF.map(([k, m]) => `<div class="row">${face1(k)}<span class="tx"><b>${esc(m)}</b><span>${state().props.filter((p) => p.staff === k && (p.stage === 'visit' || (p.stage === 'live' && !p.off && !fresh(p)))).length} spaces to check, ${r.filter((x) => x.staff === k && ['new', 'yes'].includes(x.status)).length} viewings to host</span></span></div>`).join('')}</div>`;
   },
 };
 const line = (l) =>
@@ -153,7 +166,7 @@ const assign = (d, x, id, t) => {
 const OPEN = {
   sp(id) {
     const p = prop(id),
-      k = p.stage === 'live' && !fresh(p) ? 'visit' : p.stage,
+      k = p.stage === 'live' && !p.off && !fresh(p) ? 'visit' : p.stage,
       fail = `<details class="fail"><summary>It did not pass</summary><div class="fields"><label for="why">What was wrong</label><textarea id="why" rows="2" maxlength="200"></textarea>${act('fail', 'Take it off', 1)}</div></details>`,
       body = {
         docs: () =>
@@ -244,36 +257,89 @@ const OPEN = {
   paper(id) {
     const a = state().deals.find((x) => x.id === id);
     sheet(
-      `<h2 id="dh">${esc(a.name)}</h2>${line([
-        ['Space', what(a.prop)],
-        ['Sent', nice(a.at)],
-      ])}${a.sign ? `<div class="signed" style="margin-top:22px">${a.sign.img ? `<img src="${a.sign.img}" alt="Signature of ${esc(a.sign.name)}">` : ''}<b>${esc(a.sign.name)}</b><span>Signed ${nice(a.sign.at)}</span></div>` : `<p class="lead">The owner has not signed yet.</p><div class="acts"><a class="btn" target="_blank" rel="noopener" href="${wa(`A reminder to the owner: the ${a.name.toLowerCase()} for ${prop(a.prop) ? title(prop(a.prop)) : a.prop} is ready to read and sign in your portal.`)}">Remind on WhatsApp</a>${act('undo', 'Take it back', 1)}</div>`}`,
+      `<h2 id="dh" class="vh">${esc(a.name)}</h2>${page(a)}<div class="acts foot">${
+        a.sign
+          ? '<button class="btn" data-act="pdf" data-stay>Download the PDF</button>'
+          : a.wait
+            ? `${act('agree', 'Agree and send to sign')}${act('undo', 'Say no', 1)}`
+            : `<a class="btn" target="_blank" rel="noopener" href="${wa(`A reminder to the owner: the ${a.name.toLowerCase()} for ${prop(a.prop) ? title(prop(a.prop)) : a.prop} is ready to read and sign in your portal.`)}">Remind on WhatsApp</a><button class="btn q" data-act="pdf" data-stay>Download the PDF</button>${act('undo', 'Take it back', 1)}`
+      }</div>`,
       {
+        async pdf() {
+          const l = document.createElement('a');
+          l.href = URL.createObjectURL(await pdf(a));
+          l.download = `${a.name} ${a.prop}${a.sign ? ' signed' : ''}.pdf`;
+          l.click();
+          setTimeout(() => URL.revokeObjectURL(l.href), 4000);
+        },
+        agree() {
+          change((s) => {
+            s.deals.find((x) => x.id === id).wait = false;
+            happened(s, 'paper', 'Halisi agreed to the amendment', a.prop);
+          });
+          toast('Agreed. The owner signs it now.');
+        },
         undo() {
-          change((s) => (s.deals = s.deals.filter((x) => x.id !== id)));
-          toast('Taken back.');
+          change((s) => {
+            s.deals = s.deals.filter((x) => x.id !== id);
+            happened(s, 'paper', `${a.name} ${a.wait ? 'turned down' : 'taken back'}`, a.prop);
+          });
+          toast(a.wait ? 'Turned down.' : 'Taken back.');
         },
       },
     );
   },
+  // the admin fills in what was agreed. The terms are the lawyer's and cannot be touched here
   send() {
-    sheet(
-      `<h2 id="dh">Send an agreement</h2><div class="fields" style="margin-top:20px"><div><label for="n-k">What</label><select id="n-k"><option>Listing agreement</option><option>Lease</option><option>Change to the agreement</option></select></div><div><label for="n-p">Space</label><select id="n-p">${state()
-        .props.filter((p) => p.stage !== 'failed')
-        .map((p) => `<option value="${p.id}">${esc(title(p))}, ${p.id}</option>`)
-        .join('')}</select></div></div><div class="acts">${act('go', 'Send to the owner')}</div>`,
-      {
-        go(b, d) {
-          const k = $('#n-k', d).value,
-            p = $('#n-p', d).value;
-          change((s) => {
-            s.deals.unshift({ id: 'a' + Date.now(), prop: p, name: k, by: 'Halisi', at: iso(), sign: null });
-            happened(s, 'paper', `${k} sent to the owner`, p);
-          });
-          toast('Sent. It waits in the owner’s portal.');
+    const P0 = state().props.filter((p) => p.stage !== 'failed'),
+      start = (id) => make('Listing agreement', id).agreed,
+      line = ([k, v] = ['', '']) =>
+        `<div class="ln"><input aria-label="What" placeholder="Such as Viewings" maxlength="40" value="${esc(k)}"><input aria-label="Agreed" placeholder="Such as Tuesdays only" maxlength="160" value="${esc(v)}"><button type="button" data-act="off" data-stay aria-label="Remove this line">${I('M6 6l12 12M18 6 6 18')}</button></div>`,
+      d = sheet(
+        `<h2 id="dh">Send an agreement</h2><div class="fields" style="margin-top:20px"><div class="two"><div><label for="n-k">Paper</label><select id="n-k"><option>Listing agreement</option><option>Lease</option></select></div><div><label for="n-d">Starts</label><input type="date" id="n-d" value="${iso()}"></div></div><div><label for="n-p">Space</label><select id="n-p">${P0.map((p) => `<option value="${p.id}">${esc(title(p))}, ${p.id}</option>`).join('')}</select></div><div><span class="lab">What you agreed</span><div id="n-l">${P0[0] ? start(P0[0].id).map(line).join('') : ''}</div><button type="button" class="link" data-act="more" data-stay>Add a line</button></div><p class="lock">${I('M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3')}<span>The terms are the same every time. The lawyer sets them. Now: ${VERSION}.</span></p></div><div class="acts">${act('go', 'Send to the owner')}<button class="btn q" data-act="see" data-stay>See it first</button></div>`,
+        {
+          more() {
+            $('#n-l', d).insertAdjacentHTML('beforeend', line());
+            $('#n-l .ln:last-child input', d).focus();
+          },
+          off: (b) => b.closest('.ln').remove(),
+          see() {
+            const v = P.sheet(`<h2 id="dh" class="vh">Preview</h2>${page(read())}`);
+            v.classList.add('seeit');
+          },
+          go() {
+            const a = read();
+            if (!a.prop) {
+              toast('There is no space to send it for yet.');
+              return false;
+            }
+            change((s) => {
+              s.deals.unshift(a);
+              happened(s, 'paper', `${a.name} sent to the owner`, a.prop);
+            });
+            toast('Sent. It waits in the owner’s portal.');
+          },
         },
-      },
-    );
+      ),
+      read = () => {
+        const name = $('#n-k', d).value,
+          id = $('#n-p', d).value;
+        return {
+          id: 'a' + Date.now(),
+          prop: id,
+          name,
+          by: 'Halisi',
+          at: iso(),
+          sign: null,
+          body: make(name, id, {
+            from: $('#n-d', d).value,
+            agreed: $$('.ln', d)
+              .map((l) => $$('input', l).map((x) => x.value.trim()))
+              .filter(([k, v]) => k && v),
+          }),
+        };
+      };
+    $('#n-p', d).onchange = (e) => ($('#n-l', d).innerHTML = start(e.target.value).map(line).join(''));
   },
 };
 function offerFor(p) {
@@ -307,6 +373,7 @@ document.addEventListener('click', (e) => {
   b.focus({ preventScroll: true });
   for (const k of Object.keys(OPEN)) if (k in b.dataset) return OPEN[k](b.dataset[k]);
 });
+freeze();
 const show = P.portal({
   name: 'Admin',
   tabs: {
@@ -316,7 +383,11 @@ const show = P.portal({
     papers: ['Papers', A.paper, V.papers],
     numbers: ['Numbers', A.bars, V.numbers, () => P.plot(P.perDay(14, ids()))],
   },
-  dots: () => ({ checks: col('docs').length, viewings: waiting().length }),
+  dots: () => ({
+    papers: state().deals.some((a) => a.wait),
+    checks: col('docs').length,
+    viewings: waiting().length,
+  }),
   ask: `<a class="help" href="/team" aria-label="Open the team portal">${I('M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500')}<span>Team portal</span></a>`,
   sample:
     'Sample data on this device only. When accounts are set up, admins will sign in here and see every device.',

@@ -12,7 +12,9 @@ try {
   me = localStorage.getItem(KEY) || me;
 } catch {}
 const checks = () =>
-    state().props.filter((p) => p.staff === me && (p.stage === 'visit' || (p.stage === 'live' && !fresh(p)))),
+    state().props.filter(
+      (p) => p.staff === me && (p.stage === 'visit' || (p.stage === 'live' && !p.off && !fresh(p))),
+    ),
   hosts = () => state().requests.filter((r) => r.staff === me && r.status === 'yes'),
   asked = () => state().requests.filter((r) => r.staff === me && r.status === 'new'),
   past = () => state().requests.filter((r) => r.staff === me && ['done', 'missed'].includes(r.status));
@@ -59,7 +61,7 @@ const V = {
   },
   checks() {
     const l = checks();
-    return `<h1>To check</h1>${l.length ? `<div class="card-l">${l.map((p) => `<a class="row" href="#visit-${p.id}">${thumb(p)}<span class="tx"><b>${esc(title(p))}</b><span>${esc(p.note || p.size.toLocaleString('en-KE') + ' sq ft')}</span></span>${I(A.go)}</a>`).join('')}</div>` : nothing('No spaces to check.')}<h2>Before you leave</h2><ol class="how lead-l"><li>Call the owner or caretaker.</li><li>Take a tape or laser measure.</li><li>Go in daylight, for the photos.</li></ol>`;
+    return `<h1>To check</h1>${l.length ? `<div class="card-l">${l.map((p) => `<a class="row" href="#visit-${p.id}">${thumb(p)}<span class="tx"><b>${esc(title(p))}</b><span>${esc(p.note || p.size.toLocaleString('en-KE') + ' sq ft')}</span></span>${I(A.go)}</a>`).join('')}</div>` : nothing('No spaces to check.')}<h2>Before you leave</h2><ol class="how lead-l"><li>Call the owner or caretaker.</li><li>Check that it is what the owner told us.</li><li>Go in daylight, for the photos.</li></ol>`;
   },
   viewings() {
     const one = (r) =>

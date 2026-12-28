@@ -39,7 +39,7 @@ export function visit(v, id) {
   }
   let ph = [...p.photos];
   v.innerHTML = `<div class="vt"><a class="round q" href="#today" aria-label="Back to today">${I('M15 5l-7 7 7 7')}</a><div><h1>${esc(title(p))}</h1><p>${p.id}. ${p.size.toLocaleString('en-KE')} sq ft, says the owner</p></div></div><form id="vf" novalidate><h2 id="mc"></h2><div class="card-l">${MUST.map((m, i) => `<label class="tickrow" for="m${i}"><input type="checkbox" id="m${i}"><span>${m}</span><i>${I('m5 12.500 4.500 4.500L19 7.500')}</i></label>`).join('')}</div>
- <h2>Measure</h2><div class="meas">${[
+ <h2>Details</h2><div class="meas">${[
    ['m-size', 'Size', 'sq ft', p.size, 'numeric'],
    ['m-ceil', 'Ceiling', 'm', p.ceiling, 'decimal'],
    ['m-bays', 'Bays', '', p.bays, 'numeric'],
@@ -107,7 +107,7 @@ export function visit(v, id) {
     e.preventDefault();
     if ($('#sub').disabled) return;
     if (num($('#m-size').value) < 50) {
-      toast('Please add the measured size.');
+      toast('Please add the size.');
       $('#m-size').focus();
       return;
     }

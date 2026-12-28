@@ -7,7 +7,7 @@ const PEN = { w: 15.6, h: 12.2, x: 7.69, y: 62.3 },
 // ms: how long the pen takes. rest: where it stops, in percent
 const DESK = {
   plan: {
-    ms: 5600,
+    ms: 2400,
     pen: 24,
     rest: [63, 91],
     lie: [
@@ -16,9 +16,9 @@ const DESK = {
       ['template', 85, 62, 20, 7],
     ],
   },
-  front: { ms: 5200, pen: 20, rest: [30, 22], lie: [['pencil', 78, 2, 26, -4]] },
+  word: { ms: 2600, pen: 17, rest: [92, 90], lie: [] },
   hero: { ms: 1750, pen: 17, rest: [62.6, 13.6], lie: [] },
-  sun: { ms: 5200, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
+  sun: { ms: 2400, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
 };
 const img = (n, css) =>
   `<img class="tool ${n}" src="/img/tools/${n}.webp" alt="" loading="lazy" draggable="false" style="${css}">`;
@@ -97,7 +97,7 @@ const seen =
         el.classList.add('go');
         ink(el, $$('.d', el), DESK[el.dataset.sheet].ms);
       }),
-    { threshold: 0.2 },
+    { rootMargin: '0px 0px -8% 0px' },
   );
 // <div data-sheet="plan"> is filled with img/sheet/plan.svg and the instruments that belong to it
 export async function sheets(root) {
@@ -131,26 +131,9 @@ export async function sheets(root) {
         wait.set(pen, [(x / 100) * vw + vx, (conf.rest[1] / 100) * vh + vy]);
         pen.style.transform = `translate(${((x - (PEN.x * conf.pen) / 100) / conf.pen) * 100}%,${((y - (((PEN.y * PEN.h) / PEN.w) * conf.pen) / 100) / ((conf.pen * PEN.h) / PEN.w)) * 100}%)`;
         if (calm() || !seen) return el.classList.add('go', 'still');
-        if (!el.dataset.steps) seen.observe(el);
+        seen.observe(el);
       } catch {}
     }),
-  );
-}
-// the plan on "How we do it" grows a step at a time
-let queue = Promise.resolve();
-const UPTO = [0, 2, 7, 10, 99];
-export function grow(el, n) {
-  const was = +(el.dataset.on || 0);
-  if (n <= was || !$('svg', el)) return;
-  el.dataset.on = n;
-  const kids = [...$('svg', el).children].slice(UPTO[was], UPTO[n]);
-  kids.forEach((k) => k.classList.contains('d') || k.classList.add('in'));
-  queue = queue.then(() =>
-    ink(
-      el,
-      kids.filter((k) => k.classList.contains('d')),
-      1900,
-    ),
   );
 }
 // lets a visitor pick up the pencil and add a mark
@@ -173,7 +156,7 @@ export function pencil(box, button) {
     if (on) fit();
     box.classList.toggle('pen', on);
     button.setAttribute('aria-pressed', on);
-    button.lastChild.textContent = on ? 'Put the pencil down' : 'Pick up the pencil';
+    button.lastChild.textContent = on ? 'Put the pencil down' : 'Draw on the plan';
   };
   c.onpointerdown = (e) => {
     c.setPointerCapture(e.pointerId);

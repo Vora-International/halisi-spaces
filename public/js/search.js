@@ -20,18 +20,22 @@ export function search({ pill, go }) {
     area = '',
     on = false,
     from = null;
-  q.innerHTML = `<div class="q-top">${glass}<input id="q-in" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Try godown Embakasi" aria-label="What do you need, and where?"><button type="button" id="q-x" class="burger on" aria-label="Close search"><i></i><i></i></button></div><div class="q-body"><div class="q-types" role="group" aria-label="Kind of space"></div><div class="q-areas" role="group" aria-label="Area"></div><div class="q-res"></div></div><button type="button" class="btn" id="q-go"></button>`;
+  q.innerHTML = `<div class="q-top">${glass}<input id="q-in" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Or type it: godown Embakasi" aria-label="What do you need, and where?"><button type="button" id="q-x" class="burger on" aria-label="Close search"><i></i><i></i></button></div><div class="q-body"><p class="q-h">Type</p><div class="q-types" role="group" aria-label="Kind of space"></div><p class="q-h" id="q-loc">Location</p><div class="q-areas" role="group" aria-label="Location"></div><div class="q-res"></div></div><button type="button" class="btn" id="q-go"></button>`;
   const box = $('#q-in'),
     fits = (p, t = type, a = area) => (!t || p.type === t) && (!a || p.area === a);
   const say = () => {
-    const l = [type && type + (area ? '' : 's'), area].filter(Boolean).join(', ');
-    $('b', pill).textContent = l || 'What do you need?';
-    $('small', pill).textContent = l ? 'Tap to change' : 'Office, godown or shop';
+    const [t, a] = $$('small', pill);
+    t.textContent = type ? type : 'Any type';
+    a.textContent = area || 'Any area';
+    t.parentNode.classList.toggle('set', !!type);
+    a.parentNode.classList.toggle('set', !!area);
   };
   const draw = () => {
     const live = liveProps(),
       l = live.filter((p) => fits(p)),
-      areas = Object.keys(AREAS).filter((a) => live.some((p) => p.area === a && fits(p, type, '')));
+      areas = [...new Set([...Object.keys(AREAS), ...live.map((p) => p.area)])].filter((a) =>
+        live.some((p) => p.area === a && fits(p, type, '')),
+      );
     if (area && !areas.includes(area)) areas.unshift(area);
     $('.q-types', q).innerHTML = Object.keys(ART)
       .map(
@@ -46,7 +50,7 @@ export function search({ pill, go }) {
       .join('');
     const row = (p) =>
         `<a href="#space-${p.id}">${pic(p.photos[0], '90px')}<span><b>${esc(title(p))}</b>${esc(facts(p))}</span><i>${ksh(all(p))}</i></a>`,
-      close = (p) => (area ? km(AREAS[area], AREAS[p.area]) : 0),
+      close = (p) => (AREAS[area] && AREAS[p.area] ? km(AREAS[area], AREAS[p.area]) : 99),
       other = live.filter((p) => !type || p.type === type).sort((a, b) => close(a) - close(b));
     $('.q-res', q).innerHTML = l.length
       ? l.slice(0, 3).map(row).join('')
@@ -81,7 +85,7 @@ export function search({ pill, go }) {
       wide = innerWidth > 700 && innerHeight > 520;
     q.classList.toggle('pop', wide);
     q.style.cssText = wide
-      ? `left:${Math.max(20, Math.min(innerWidth - 640, from === pill ? r.left - 8 : r.right - 620))}px;top:${from === pill ? Math.max(12, Math.min(r.top - 8, innerHeight - 600)) : 84}px`
+      ? `left:${Math.max(20, Math.min(innerWidth - 640, pill.contains(from) ? pill.getBoundingClientRect().left - 8 : r.right - 620))}px;top:${pill.contains(from) ? Math.max(12, Math.min(r.top - 8, innerHeight - 600)) : 84}px`
       : '';
   };
   const open = (o, by) => {
@@ -99,7 +103,16 @@ export function search({ pill, go }) {
     if (o) (matchMedia('(pointer:fine)').matches ? box : $('#q-x')).focus({ preventScroll: true });
     else if (from?.offsetParent) from.focus({ preventScroll: true });
   };
-  pill.onclick = () => open(true, pill);
+  pill.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.matches('.s-go')) return submit();
+    open(true, b);
+    // Location: straight to the areas
+    if (b.dataset.ask === 'area')
+      $('.q-body', q).scrollTop = $('#q-loc').offsetTop - $('.q-body', q).offsetTop;
+    else $('.q-body', q).scrollTop = 0;
+  };
   $('#q-x').onclick = $('#veil').onclick = () => open(false);
   box.oninput = read;
   const submit = () => {

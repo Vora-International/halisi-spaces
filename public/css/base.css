@@ -863,3 +863,11 @@ p {
 #foot .end span {
   padding: 6px 0;
 }
+@media (max-width: 350px) {
+  #bar .lockup {
+    height: 23px;
+  }
+  #menuB {
+    padding: 0 13px;
+  }
+}

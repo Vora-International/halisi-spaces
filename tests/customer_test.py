@@ -203,7 +203,17 @@ with sync_playwright() as p:
                 if L.count(): L.evaluate('e=>e.click()'); g.wait_for_timeout(60)
             ok(f'{P_.__name__} portal {h}: {n} buttons clicked',len(ERR)==before,'' if len(ERR)==before else ERR[-1])
     ok('dead links',not dead,dead or f'0 of {seen} followed'); c.close()
-    c,g=ctx(); g.goto(U); g.wait_for_timeout(500); ok('Vora credit',tx(g,'#vora')=='Made by Vora' and g.get_attribute('#vora','href')=='https://vorainternational.com',tx(g,'#vora')); ok('the email is in the footer',g.locator('footer a[href="mailto:halisi@vorainternational.com"]').inner_text()=='Email' and 'halisi@vorainternational.com' in g.request.get(U+'privacy').text()); ok('the front page answers the first questions',g.locator('#know details').count()==5 and g.locator('script[type="application/ld+json"]').evaluate_all("l=>l.filter(e=>e.textContent.includes('FAQPage')).length")==1); r=g.request.get(U+'about').text(); ok('and only it says so to search engines','What is Halisi Spaces?","acceptedAnswer' not in r and '"FAQPage"' not in r); ok('no link to Halisi Rent, as the owner asked',g.locator('a[href*="halisi-rent"]').count()==0); c.close()
+    c,g=ctx(); g.goto(U); g.wait_for_timeout(500); ok('Vora credit',tx(g,'#vora')=='Made by Vora' and g.get_attribute('#vora','href')=='https://vorainternational.com',tx(g,'#vora')); ok('the email is in the footer',g.locator('footer a[href="mailto:halisi@vorainternational.com"]').inner_text()=='Email' and 'halisi@vorainternational.com' in g.request.get(U+'privacy').text()); ok('the front page answers the first questions',g.locator('#know details').count()==5 and g.locator('script[type="application/ld+json"]').evaluate_all("l=>l.filter(e=>e.textContent.includes('FAQPage')).length")==1); r=g.request.get(U+'about').text(); ok('and only it says so to search engines','What is Halisi Spaces?","acceptedAnswer' not in r and '"FAQPage"' not in r); 
+    # what assistants and search engines read without running anything
+    import json as J, re as X_
+    P_=['','spaces','offices','godowns','shops','guide','about','list','privacy','terms','cookies']; H=[g.request.get(U+p).text() for p in P_]
+    def ld(h): return [J.loads(x) for x in X_.findall(r'<script type="application/ld\+json">(.*?)</script>',h,X_.S)]
+    for p_,h in zip(P_,H):
+        d=ld(h); o=[x for x in d if x.get('@type')=='Organization']; w=[x for x in d if x.get('@type')=='WebPage']
+        ok('/'+p_+' names the company, its logo and the page',len(o)==1 and o[0]['name']=='Halisi Spaces' and o[0]['logo'].startswith('https://') and len(w)==1 and w[0]['url'].rstrip('/').endswith(p_) and len(w[0]['description'])>50,(len(o),w))
+    im=[i for h in H for i in X_.findall('<img[^>]*>',h)]; al=[i for i in im if X_.search('alt="[^"]+"',i)]; ok('photos are described',len(al)/len(im)>=.9,(len(al),len(im),[i[:90] for i in im if i not in al][:4]))
+    ok('a page nobody should find says nothing about itself','"WebPage"' not in g.request.get(U+'nothing-here').text())
+    ok('no link to Halisi Rent, as the owner asked',g.locator('a[href*="halisi-rent"]').count()==0); c.close()
     print('\n== 10. Phone, keyboard, slow phones, less motion')
     for w in (320,390,768,1280,1920):
         c,g=ctx(w,800); g.goto(U); g.wait_for_timeout(500); bad=[]

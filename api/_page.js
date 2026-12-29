@@ -11,6 +11,19 @@ export function build(
   { start, title, name = title, text, url, image, view = '', read = '', rows = '', data = [], hide },
 ) {
   home = home.replace(/<!--qdata-->.*?<!--\/qdata-->\n?/s, ''); // the questions on the front page belong to it alone
+  // every page says what it is. A page that search engines may not list says nothing
+  const page = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': url + '#page',
+    url,
+    name: title,
+    description: text,
+    inLanguage: 'en-KE',
+    isPartOf: { '@type': 'WebSite', name: 'Halisi Spaces', url: new URL('/', url).href },
+  };
+  home = swap(home, /<!--page-->.*?<!--\/page-->\n?/s, () => '');
+  if (!hide) data = [page, ...data];
   const set = (re, v) => (s = swap(s, re, (_, a) => a + esc(v)));
   let s = swap(home, /<html lang="en-KE">/, `<html lang="en-KE" data-start="${start}">`);
   s = swap(s, /<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`);

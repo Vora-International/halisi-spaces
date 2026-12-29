@@ -527,11 +527,17 @@ export function shortlist(v) {
   };
 }
 
+// what the small photos between the words show
+const SEEN = {
+  'godown-a-m': 'Empty godown with a steel roof and skylights',
+  'office-c-m': 'Bright hall with white columns and tall windows',
+  'shop-m': 'Ground-floor space with a glass front',
+};
 export function about(v) {
   const photo = (k, alt, cls = '') =>
       `<figure class="snap ${cls}"><img src="/img/${k}.webp" alt="${alt}" loading="lazy" decoding="async"></figure>`,
     pi = (...l) =>
-      `<i class="pi" aria-hidden="true">${l.map((k) => `<img src="/img/${k}.webp" alt="">`).join('')}</i>`,
+      `<i class="pi" aria-hidden="true">${l.map((k) => `<img src="/img/${k}.webp" alt="${SEEN[k] || ''}">`).join('')}</i>`,
     STEPS = [
       [
         'air',

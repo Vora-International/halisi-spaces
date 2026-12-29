@@ -128,7 +128,15 @@ const PAGES = [
     path: 'guide',
     name: 'Questions about renting in Nairobi',
     text: 'Plain answers before you rent an office, godown or shop in Nairobi: how to check the owner and the title, what “all in” means, power, size and VAT.',
-    read: `<div class="faq-top"><div><h1>Ask before you sign.</h1><p>Plain answers for anybody about to rent a business space.</p><nav aria-label="Questions">${GUIDE.map(([h], i) => `<a href="#q${i + 1}">${h}</a>`).join('')}</nav></div><div class="faq-pic" aria-hidden="true">${['plan', 'pin', 'deed'].map((k) => `<img src="/img/doc-${k}-m.webp" alt="">`).join('')}</div></div>${GUIDE.map(([h, l], i) => part(h, l, { open: !i, id: 'q' + (i + 1) })).join('')}`,
+    read: `<div class="faq-top"><div><h1>Ask before you sign.</h1><p>Plain answers for anybody about to rent a business space.</p><nav aria-label="Questions">${GUIDE.map(([h], i) => `<a href="#q${i + 1}">${h}</a>`).join('')}</nav></div><div class="faq-pic" aria-hidden="true">${[
+      ['plan', 'deed plan'],
+      ['pin', 'PIN certificate'],
+      ['deed', 'title deed'],
+    ]
+      .map(([k, n]) => `<img src="/img/doc-${k}-m.webp" alt="Sample ${n}. Marked sample, not real.">`)
+      .join(
+        '',
+      )}</div></div>${GUIDE.map(([h, l], i) => part(h, l, { open: !i, id: 'q' + (i + 1) })).join('')}`,
     data: [faq(GUIDE.flatMap((g) => g[1]))],
   },
   {
@@ -141,7 +149,7 @@ const PAGES = [
     name: 'Privacy',
     text: 'What Halisi Spaces does with your details, and your rights under Kenya’s Data Protection Act.',
   },
-  { path: 'terms', name: 'Terms', text: 'The terms for using Halisi Spaces, in plain words.' },
+  { path: 'terms', name: 'Terms', text: 'The terms for using Halisi Spaces, in plain words: who we are, what we check, and how listings and visits work.' },
   {
     path: 'cookies',
     name: 'Cookies',

@@ -40,12 +40,12 @@ with sync_playwright() as p:
         gap=g.evaluate("(()=>{let m=0;const s=[...document.querySelectorAll('#home > section')];s.slice(2).forEach((e,i)=>{const a=Math.max(...[...s[i+1].children].map(x=>x.getBoundingClientRect().bottom)),b=Math.min(...[...e.children].map(x=>x.getBoundingClientRect().top));m=Math.max(m,b-a)});return m})()")
         ok(f'{w} x {h}: header is all there, no gap between sections over 260 px',on and gap<=260,f'largest gap {gap:.0f} px'); c.close()
     print('\n== 0b. Pages for Google'); seen_t=set()
-    for path,word,n in [('','Your business, well placed',None),('offices','2 spaces',2),('godowns','3 spaces',3),('shops','1 space',1),('about','We go and see for ourselves',None)]:
+    for path,word,n in [('','Your business, well placed',None),('offices','2 spaces',2),('godowns','3 spaces',3),('shops','1 space',1),('about','We go and see for ourselves',None),('guide','Ask before you sign',None)]:
         c,g=ctx(); g.goto(U+path); g.wait_for_timeout(700); t=g.title(); d=g.get_attribute('meta[name=description]','content'); k=g.get_attribute('link[rel=canonical]','href'); vis=g.evaluate("[...document.querySelectorAll('h1')].filter(e=>e.offsetParent).map(e=>e.innerText.replace(/\\s+/g,' '))")
-        ok(f'/{path}: own title, description, address and one heading',t not in seen_t and 30<=len(t)<=65 and 90<=len(d)<=160 and k=='https://halisi-spaces.vercel.app/'+path and len(vis)==1 and vis[0].startswith(word),f'{t} ({len(t)}, {len(d)}) {vis}'); seen_t.add(t); ok(f'/{path}: every picture has a description or is marked as decoration',g.evaluate("[...document.images].every(i=>i.hasAttribute('alt'))")); c.close()
+        ok(f'/{path}: own title, description, address and one heading',t not in seen_t and 30<=len(t)<=65 and 90<=len(d)<=160 and k=='https://halisi.vorainternational.com/'+path and len(vis)==1 and vis[0].startswith(word),f'{t} ({len(t)}, {len(d)}) {vis}'); seen_t.add(t); ok(f'/{path}: every picture has a description or is marked as decoration',g.evaluate("[...document.images].every(i=>i.hasAttribute('alt'))")); c.close()
     c,g=ctx()
     core=json.loads(__import__('subprocess').run(['node','-e',"const s=require('fs').readFileSync('public/sw.js','utf8');const BUILT=eval(s.match(/BUILT=(\\[.*?\\]);/)[1]);console.log(JSON.stringify(eval(s.match(/CORE=(\\[.*?\\]);/s)[1])))"],capture_output=True,text=True).stdout); bad=[f for f in core if core.count(f)>1 or not g.request.get(U+f).ok]; ok('offline list: every file is there, none twice',not bad,f'{len(core)} files {bad}')
-    r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the eight public pages, not the portal',r.ok and r.text().count('<loc>')==8 and 'owner' not in r.text()); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi-spaces.vercel.app/sitemap.xml' in r.text()); c.close()
+    r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the nine public pages, not the portal',r.ok and r.text().count('<loc>')==9 and 'owner' not in r.text()); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi.vorainternational.com/sitemap.xml' in r.text()); c.close()
     print('\n== 1. A business looks for a godown'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1500)
     ok('home opens with headline','placed' in tx(g,'h1'),tx(g,'h1').replace('\n',' '))
     seek(g,'godown')
@@ -200,7 +200,7 @@ with sync_playwright() as p:
                 if L.count(): L.evaluate('e=>e.click()'); g.wait_for_timeout(60)
             ok(f'{P_.__name__} portal {h}: {n} buttons clicked',len(ERR)==before,'' if len(ERR)==before else ERR[-1])
     ok('dead links',not dead,dead or f'0 of {seen} followed'); c.close()
-    c,g=ctx(); g.goto(U); g.wait_for_timeout(500); ok('Vora credit',tx(g,'#vora')=='Made by Vora' and g.get_attribute('#vora','href')=='https://vorainternational.com',tx(g,'#vora')); ok('links to Halisi Rent',g.locator('a[href^="https://halisi-rent"]').count()>=1); c.close()
+    c,g=ctx(); g.goto(U); g.wait_for_timeout(500); ok('Vora credit',tx(g,'#vora')=='Made by Vora' and g.get_attribute('#vora','href')=='https://vorainternational.com',tx(g,'#vora')); ok('no link to Halisi Rent, as the owner asked',g.locator('a[href*="halisi-rent"]').count()==0); c.close()
     print('\n== 10. Phone, keyboard, slow phones, less motion')
     for w in (320,390,768,1280,1920):
         c,g=ctx(w,800); g.goto(U); g.wait_for_timeout(500); bad=[]

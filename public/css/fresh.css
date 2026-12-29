@@ -1448,3 +1448,202 @@
 .fnote .link {
   white-space: nowrap;
 }
+
+/* questions and answers: a title that stays on the left, the questions in large type on the right */
+#read[hidden] {
+  display: none;
+}
+#read {
+  padding-block: clamp(56px, 7vw, 110px) 0;
+}
+[data-start='guide'] #read {
+  padding-top: clamp(96px, 10vw, 150px);
+}
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  gap: clamp(26px, 5vw, 90px);
+  align-items: start;
+  scroll-margin-top: 96px;
+}
+.faq + .faq {
+  margin-top: clamp(64px, 8vw, 120px);
+}
+.faq > div:first-child {
+  position: sticky;
+  top: 110px;
+}
+.faq h2 {
+  max-width: 11ch;
+  font-size: clamp(34px, 4vw, 60px);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+.faq > div:first-child p {
+  max-width: 32ch;
+  margin: 18px 0 26px;
+  color: var(--mute);
+  font-size: 18px;
+}
+.qa {
+  border-top: 1.5px solid var(--ink);
+  interpolate-size: allow-keywords;
+}
+.qa details {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.qa summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  gap: 24px;
+  align-items: center;
+  min-height: 84px;
+  padding: 24px 4px 24px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.qa summary::-webkit-details-marker {
+  display: none;
+}
+.qa h3 {
+  font-size: clamp(21px, 2vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.18;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* a plus that becomes a minus */
+.qa i {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+.qa i::before,
+.qa i::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 24px;
+  height: 2px;
+  background: var(--ink);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.qa i::after {
+  transform: rotate(90deg);
+}
+.qa [open] i::after {
+  transform: rotate(0);
+}
+@media (hover: hover) {
+  .qa summary:hover h3 {
+    transform: translateX(8px);
+  }
+}
+.qa p {
+  max-width: 58ch;
+  padding: 0 60px 34px 0;
+  color: color-mix(in srgb, var(--ink) 74%, #fff);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.55;
+}
+/* it opens and closes smoothly where the browser can, and simply opens where it cannot */
+@media (prefers-reduced-motion: no-preference) {
+  .qa details::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      height 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.35s,
+      content-visibility 0.5s allow-discrete;
+  }
+  .qa details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+.faq-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 70px);
+  align-items: center;
+  margin-bottom: clamp(56px, 7vw, 110px);
+}
+.faq-top h1 {
+  max-width: 8ch;
+  font-size: clamp(52px, 8.4vw, 132px);
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+.faq-top > div > p {
+  max-width: 30ch;
+  margin-top: 24px;
+  font-size: clamp(18px, 1.6vw, 23px);
+}
+.faq-top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+.faq-top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.2s;
+}
+.faq-top nav a:hover {
+  background: var(--jac);
+  color: #fff;
+}
+.faq-pic {
+  position: relative;
+  aspect-ratio: 1 / 0.92;
+  border-radius: 32px;
+  background: linear-gradient(160deg, #efebff, #cfc6f6);
+  overflow: hidden;
+}
+.faq-pic img {
+  position: absolute;
+  top: 17%;
+  left: 29%;
+  width: 42%;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 22px 44px -22px rgba(32, 22, 80, 0.5);
+}
+.faq-pic img:nth-child(1) {
+  transform: translate(-46%, 9%) rotate(-11deg);
+}
+.faq-pic img:nth-child(2) {
+  transform: translate(46%, 9%) rotate(10deg);
+}
+@media (max-width: 860px) {
+  .faq,
+  .faq-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .faq > div:first-child {
+    position: static;
+  }
+  .faq h2 {
+    max-width: none;
+  }
+  .faq > div:first-child p {
+    max-width: none;
+    margin: 12px 0 18px;
+  }
+  .qa summary {
+    min-height: 72px;
+    padding-block: 20px;
+  }
+  .qa p {
+    padding: 0 36px 28px 0;
+  }
+}

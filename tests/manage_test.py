@@ -16,7 +16,7 @@ with sync_playwright() as p:
     v,h=ctx(390,844); h.goto(U+'#find'); h.wait_for_selector('#res .card'); ok('no real spaces: the samples show, and say so','Samples for now' in h.inner_text('#kind') and h.locator('.card').count()==6)
     g.goto(U+'manage'); g.wait_for_selector('#lg'); ok('manage asks to sign in',g.locator('#add').count()==0)
     g.click('.btn'); ok('empty sign-in is stopped','email' in bad(),bad())
-    g.fill('#l-e','team@halisi.test'); g.fill('#l-p','wrong'); g.click('.btn'); g.wait_for_timeout(500); ok('wrong password is stopped',bad()=='That email and password do not match.',bad())
+    g.fill('#l-e','team@halisi.test'); g.fill('#l-p','wrong'); g.click('.btn'); g.wait_for_timeout(500); ok('wrong password is stopped',bad()=='That name and password do not match.',bad())
     g.fill('#l-p','right-one'); g.click('.btn'); g.wait_for_selector('#add'); ok('right password opens it','No real spaces yet' in T('#mg'))
     g.click('#add'); live='[data-to=live]'
     g.click(live); ok('no place is stopped','Where is it' in bad(),bad())

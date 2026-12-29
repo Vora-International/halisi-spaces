@@ -40,16 +40,16 @@ createServer(async (req, res) => {
     res.setHeader('Content-Type', r.headers.get('content-type') || 'application/json');
     return res.end(Buffer.from(await r.arrayBuffer()));
   }
+  if (path === '/sitemap.xml') {
+    const { sitemap } = await import('../api/sitemap.js');
+    res.setHeader('Content-Type', 'application/xml');
+    return res.end(await sitemap(db));
+  }
   // one space on its own address: /HS-0201
   const one = /^\/(HS-\d{4,})$/.exec(path);
   if (one) {
     const { page } = await import('../api/space.js');
-    const out = await page(
-      one[1],
-      await readFile(root + 'index.html', 'utf8'),
-      db,
-      'http://' + req.headers.host,
-    );
+    const out = await page(one[1], await readFile(root + 'index.html', 'utf8'), db);
     for (const r of rules)
       if (new RegExp('^' + r.source + '$').test(path))
         for (const h of r.headers) res.setHeader(h.key, h.value);

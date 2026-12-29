@@ -4,20 +4,20 @@ import { inPortal, isLive, setStaff, state, useRemote } from './store.js';
 import {
   call,
   insert,
-  join,
   patch,
   putPhoto,
   PHOTOS,
   remove,
+  setPassword,
   signedIn,
-  signIn,
   signOut,
   smallOf,
   whoami,
 } from './db.js';
 import { shape } from './real.js';
 import { shrink, sendPhoto } from './photo.js';
-import { $, esc, stacked, toast, wa } from './ui.js';
+import { $, esc, toast } from './ui.js';
+import { busy, door, frame, secret, shown, unframe, welcome, words } from './gate.js';
 export const sample = new URLSearchParams(location.search).has('sample');
 export let me = null;
 const PAGE = { owner: '/owner', admin: '/admin', team: '/team' };
@@ -25,87 +25,6 @@ let kind = '',
   redraw = () => {},
   chain = Promise.resolve(),
   waiting = 0;
-
-// ---------- the door ----------
-const frame = (html) => {
-  $('#ohead').innerHTML = `<a href="/" aria-label="Halisi Spaces, home">${stacked(38)}</a>`;
-  const o = $('#o');
-  o.className = 'gate';
-  o.innerHTML = html;
-  return o;
-};
-const busy = (b, t) => {
-  b.dataset.was ??= b.textContent;
-  b.disabled = !!t;
-  b.textContent = t || b.dataset.was;
-};
-const words = (x) =>
-  /invalid login|invalid_credentials/i.test(x.message + x.code)
-    ? 'That email and password do not match.'
-    : x.status === 429
-      ? 'Too many tries. Wait a minute, then try again.'
-      : x.message;
-const HELLO = {
-  owner: ['Your spaces, in one place.', 'For owners listed with Halisi.'],
-  admin: ['Halisi admin', 'For the people who run Halisi.'],
-  team: ['Halisi team', 'For the people who visit the spaces.'],
-};
-const door = (why = '') =>
-  new Promise((done) => {
-    const [h, t] = HELLO[kind],
-      o = frame(
-        `<h1>${h}</h1><p class="lead">${t}</p><form class="fields" id="lg" novalidate><div><label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" autocapitalize="off"></div><div><label for="l-p">Password</label><input id="l-p" type="password" autocomplete="current-password"></div><p class="bad" role="alert" ${why ? '' : 'hidden'}>${esc(why)}</p><button class="btn">Sign in</button></form><p class="hint">First time, or forgot your password? <a class="link" target="_blank" rel="noopener" href="${wa('Hello Halisi, please send me my sign-in link.')}">Ask us for your link</a></p>`,
-      );
-    $('#lg').oninput = () => ($('.bad', o).hidden = true);
-    $('#lg').onsubmit = async (e) => {
-      e.preventDefault();
-      const say = (x) => {
-          $('.bad', o).textContent = x;
-          $('.bad', o).hidden = !x;
-        },
-        b = $('.btn', o),
-        mail = $('#l-e').value.trim(),
-        pass = $('#l-p').value;
-      if (!/^\S+@\S+\.\S+$/.test(mail)) return say('Please write your email.');
-      if (!pass) return say('Please write your password.');
-      say('');
-      busy(b, 'Signing in');
-      try {
-        done(await signIn(mail, pass));
-      } catch (x) {
-        busy(b);
-        say(words(x));
-      }
-    };
-  });
-// a private link: /owner#join-…  The person picks a password and is in
-const welcome = (token) =>
-  new Promise((done) => {
-    const o = frame(
-      `<h1>Welcome to Halisi.</h1><p class="lead">Choose a password. You use it with your email from now on.</p><form class="fields" id="jn" novalidate><div><label for="j-p">New password</label><input id="j-p" type="password" autocomplete="new-password" minlength="10"><p class="hint">10 letters or more. A short sentence is easy to remember.</p></div><label class="check" for="j-s"><input type="checkbox" id="j-s">Show it</label><p class="bad" role="alert" hidden></p><button class="btn">Save and open</button></form>`,
-    );
-    $('#j-s').onchange = (e) => ($('#j-p').type = e.target.checked ? 'text' : 'password');
-    $('#jn').oninput = () => ($('.bad', o).hidden = true);
-    $('#jn').onsubmit = async (e) => {
-      e.preventDefault();
-      const bad = $('.bad', o),
-        b = $('.btn', o),
-        pass = $('#j-p').value;
-      bad.hidden = pass.length >= 10;
-      if (pass.length < 10) return (bad.textContent = 'Please use 10 letters or more.');
-      busy(b, 'Saving');
-      try {
-        const { email } = await join(token, pass);
-        const who = await signIn(email, pass);
-        history.replaceState(null, '', location.pathname);
-        done(who);
-      } catch (x) {
-        busy(b);
-        bad.textContent = words(x);
-        bad.hidden = false;
-      }
-    };
-  });
 
 // ---------- from the database to the page ----------
 const people = {};
@@ -387,11 +306,47 @@ export const leave = async () => {
   await signOut();
   location.reload();
 };
+// everybody can change their own password
+function newPass() {
+  const d = document.createElement('dialog');
+  d.className = 'deal';
+  d.setAttribute('aria-labelledby', 'np-h');
+  d.innerHTML = `<h2 id="np-h">Change your password</h2><form class="fields" id="np" novalidate>${secret('np-p', 'New password', 'new-password')}<p class="hint">10 letters or more. A short sentence is easy to remember.</p><p class="bad" role="alert" hidden></p><button class="btn">Save</button><button type="button" class="link" id="np-x">Not now</button></form>`;
+  document.body.append(d);
+  d.showModal();
+  d.onclose = () => d.remove();
+  // braces matter: a handler that returns false would also cancel the Save button
+  d.onclick = (e) => {
+    if (e.target === d) d.close();
+  };
+  $('#np-x', d).onclick = () => d.close();
+  $('#np', d).onsubmit = async (e) => {
+    e.preventDefault();
+    const bad = $('.bad', d),
+      b = $('.btn', d),
+      pass = $('#np-p', d).value,
+      say = (t) => {
+        bad.textContent = t;
+        bad.hidden = !t;
+      };
+    say(pass.length < 10 ? 'Please use 10 letters or more.' : '');
+    if (pass.length < 10) return;
+    busy(b, 'Saving');
+    try {
+      await setPassword(pass);
+      d.close();
+      toast('Your password is changed.');
+    } catch (x) {
+      busy(b);
+      say(/same|different/i.test(x.message) ? 'That is the password you have now.' : words(x));
+    }
+  };
+}
 // what a portal says at the foot of each page
 export const foot = (text) =>
   sample
     ? text
-    : `Signed in as ${esc(me?.name || signedIn())}. <button type="button" class="link" data-leave>Sign out</button>`;
+    : `Signed in as ${esc(me?.name || shown(signedIn()))}. <button type="button" class="link" data-newpass>Change password</button> <button type="button" class="link" data-leave>Sign out</button>`;
 
 export async function enter(name) {
   kind = name;
@@ -401,7 +356,7 @@ export async function enter(name) {
   let why = '';
   for (;;) {
     try {
-      me = token && !me ? await welcome(token) : signedIn() ? await whoami() : await door(why);
+      me = token && !me ? await welcome(token) : signedIn() ? await whoami() : await door(kind, why);
       if (me.role !== kind && !(kind === 'team' && me.role === 'admin')) {
         if (me.role) return location.replace(PAGE[me.role]), new Promise(() => {});
         await signOut();
@@ -423,7 +378,11 @@ export async function enter(name) {
       await new Promise((ok) => ($('.btn', o).onclick = ok));
     }
   }
-  document.addEventListener('click', (e) => e.target.closest('[data-leave]') && leave());
+  unframe();
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-leave]')) leave();
+    if (e.target.closest('[data-newpass]')) newPass();
+  });
   document.addEventListener('visibilitychange', () => refresh());
   addEventListener('hashchange', () => refresh());
   setInterval(refresh, 45000);

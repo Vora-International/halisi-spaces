@@ -2,7 +2,7 @@
 
 Offices, godowns and shops in Nairobi. Each one visited, title-searched and dated before anyone sees it.
 
-**Live:** https://halisi-spaces.vercel.app · Made by [Vora](https://vorainternational.com)
+**Live:** https://halisi.vorainternational.com · Made by [Vora](https://vorainternational.com)
 
 ## Run it
 
@@ -62,7 +62,7 @@ python3 tests/manage_test.py http://localhost:3022/
 ## Before real customers
 
 - [ ] Add the first real space at `/manage`. The samples go away by themselves
-- [ ] Remove the `noindex` line in `public/index.html`, then `npm run pages`, so Google can list the site
+- [x] Google can list the site. The address is set once, in `scripts/site.mjs`; `/sitemap.xml` is made by `api/sitemap.js`
 - [ ] Registration with the Data Commissioner, and an advocate reads the privacy page and the terms. We now hold IDs and title deeds
 - [ ] Estate agent registration (EARB), or a registered agent to work with
 

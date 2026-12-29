@@ -4,11 +4,14 @@ import { reset, prop, state, liveProps, toggleSave, isSaved, samples } from './s
 import { $, $$, stacked, toast, wa } from './ui.js';
 import { card, title } from './card.js';
 import { motion } from './home.js';
-import { VORA, RENT, WHATSAPP, EMAIL } from './config.js';
+import { VORA, WHATSAPP, EMAIL } from './config.js';
 import { nav } from './nav.js';
 import { search } from './search.js';
 import { sheets } from './sheet.js';
 import * as S from './pages.js';
+// a page of its own keeps the front page folded up until somebody goes there
+const late = $('#home-late');
+if (late) late.replaceWith(late.content);
 // On the front page the words are already in the HTML: let them show first, then wake everything else
 if (!location.hash && !document.documentElement.dataset.start)
   await new Promise((ok) => {
@@ -61,12 +64,11 @@ const { open: openMenu, isOpen } = nav({
   saved: () => state().saved.length,
   talk: [wa('Hello Halisi, I have a question.'), 'tel:+' + WHATSAPP],
 });
-$$('[data-rent]').forEach((a) => (a.href = RENT));
 // the footer is an architect's sheet: the name is the drawing, and the links sit in the title block
 $('#foot').innerHTML =
   `<div class="f-sheet"><div class="f-go"><h2>Looking for a space, or have one?</h2><p><a class="btn" href="#find">Find a space</a><a class="btn q" href="#list">Ask to be listed</a></p></div>
 <div class="f-word"><span class="sh word" data-sheet="word"></span></div>
-<nav aria-label="Footer"><div><b>Spaces</b><a href="/offices">Offices</a><a href="/godowns">Godowns</a><a href="/shops">Shops</a></div><div><b>Halisi</b><a href="/about">How we do it</a><a href="#list">List a space</a><a href="${RENT}">Halisi Rent</a></div><div><b>Talk to us</b><a id="talk" href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}</a>${EMAIL ? `<a href="mailto:${EMAIL}">${EMAIL}</a>` : ''}</div><div><b>Legal</b><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#cookies">Cookies</a></div></nav>
+<nav aria-label="Footer"><div><b>Spaces</b><a href="/offices">Offices</a><a href="/godowns">Godowns</a><a href="/shops">Shops</a></div><div><b>Halisi</b><a href="/about">How we do it</a><a href="/guide">Questions</a><a href="#list">List a space</a><a href="/login">Sign in</a></div><div><b>Talk to us</b><a id="talk" href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}</a>${EMAIL ? `<a href="mailto:${EMAIL}">${EMAIL}</a>` : ''}</div><div><b>Legal</b><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#cookies">Cookies</a></div></nav>
 <div class="f-end"><span>© ${new Date().getFullYear()} Halisi Spaces</span><a href="${VORA}" target="_blank" rel="noopener" id="vora">Made by Vora</a><small>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Photos: <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>.</small></div></div>`;
 // routes
 // pages that few people open first are fetched after the front page is ready
@@ -90,6 +92,9 @@ const got = {},
     );
   };
 const ROUTES = {
+  // the guide is ordinary text in its own page, see scripts/pages.mjs
+  guide: (v) =>
+    document.documentElement.dataset.start === 'guide' ? (v.innerHTML = '') : location.replace('/guide'),
   find: S.find,
   saved: S.saved,
   shortlist: S.shortlist,
@@ -100,6 +105,7 @@ const ROUTES = {
   cookies: later('legal', 'cookies'),
 };
 const NAMES = {
+  guide: 'Questions about renting in Nairobi',
   find: 'Find a space',
   saved: 'Saved spaces',
   shortlist: 'Private shortlist',
@@ -148,7 +154,7 @@ function route() {
 function show() {
   // /offices, /godowns and /shops are real addresses that open straight on that list
   const start = document.documentElement.dataset.start;
-  let h = location.hash.slice(1) || start || 'home';
+  let h = (!inGuide() && location.hash.slice(1)) || start || 'home';
   // a list with choices in its address: #find?type=Office
   if (h.startsWith('find?')) {
     S.readFilter(h.slice(5));
@@ -173,6 +179,9 @@ function show() {
   if (isOpen()) openMenu(false, false);
   view.onclick = view.onchange = null;
   home.hidden = !onHome;
+  // the words under /offices and in /guide belong to that address only
+  $('#read').hidden =
+    !start || (!inGuide() && (location.hash.slice(1) || start) !== start) || !$('#read').childElementCount;
   bar.classList.toggle('page', !onHome);
   view.classList.remove('in');
   if (onHome) {
@@ -206,7 +215,9 @@ function show() {
 addEventListener('popstate', () => {
   route.pop = true;
 });
-addEventListener('hashchange', route);
+// #q1 and its sisters only scroll inside the guide
+const inGuide = () => document.documentElement.dataset.start === 'guide' && /^#q\d$/.test(location.hash);
+addEventListener('hashchange', () => inGuide() || route());
 addEventListener('load', () =>
   setTimeout(() => Object.keys(fetchPage).forEach((f) => load(f).catch(() => {})), 1500),
 );
@@ -215,6 +226,7 @@ document.addEventListener('click', (e) => {
   if (l) {
     route.pop = false;
     from = l.closest('.card')?.querySelector('.ph') || null;
+    if (/^#q\d$/.test(l.hash)) return;
     if (l.hash === location.hash || (l.hash === '#find' && cur === 'find')) {
       e.preventDefault();
       route();
@@ -238,6 +250,7 @@ document.addEventListener('click', (e) => {
 });
 // home
 function feat() {
+  $('#now-h').textContent = samples() ? 'What a listing looks like' : 'Ready for you to visit';
   $('#feat').innerHTML =
     liveProps()
       .slice(0, 8)

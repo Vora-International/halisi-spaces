@@ -1,4 +1,5 @@
 // The owner portal: today, spaces, viewings, papers (agreements and files) and numbers.
+import { shown } from './gate.js';
 import { enter, foot, onRefresh, sample } from './live.js';
 import {
   state,
@@ -476,7 +477,7 @@ const OPEN = {
   me() {
     const m = state().me,
       d = sheet(
-        `<h2 id="dh">Your details</h2><p class="lead">Only Halisi sees these.</p><form class="fields" id="mf" novalidate><div><label for="me-n">Full name</label><input id="me-n" autocomplete="name" maxlength="80" value="${esc(m.name)}"></div><div><label for="me-p">Phone</label><input id="me-p" type="tel" autocomplete="tel" placeholder="07.." value="${esc(m.phone)}"></div><div><label for="me-e">Email</label><input id="me-e" type="email" autocomplete="email" maxlength="120" value="${esc(m.email)}" ${isLive() ? 'readonly' : ''}></div><p id="me-err" role="alert" hidden></p><button class="btn">Save</button></form>`,
+        `<h2 id="dh">Your details</h2><p class="lead">Only Halisi sees these.</p><form class="fields" id="mf" novalidate><div><label for="me-n">Full name</label><input id="me-n" autocomplete="name" maxlength="80" value="${esc(m.name)}"></div><div><label for="me-p">Phone</label><input id="me-p" type="tel" autocomplete="tel" placeholder="07.." value="${esc(m.phone)}"></div><div><label for="me-e">${isLive() ? 'You sign in as' : 'Email'}</label><input id="me-e" type="${isLive() ? 'text' : 'email'}" autocomplete="email" maxlength="120" value="${esc(shown(m.email))}" ${isLive() ? 'readonly' : ''}></div><p id="me-err" role="alert" hidden></p><button class="btn">Save</button></form>`,
       );
     $('#mf', d).onsubmit = (e) => {
       e.preventDefault();
@@ -486,7 +487,7 @@ const OPEN = {
             ? 'Please write your full name.'
             : phone && !phoneOk(phone)
               ? 'Please add a Kenyan mobile number, like 0712 345 678.'
-              : email && !/^\S+@\S+\.\S+$/.test(email)
+              : !isLive() && email && !/^\S+@\S+\.\S+$/.test(email)
                 ? 'That email does not look right.'
                 : '';
       $('#me-err').textContent = bad;

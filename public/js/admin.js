@@ -1,8 +1,9 @@
 // The admin portal: everything that is happening, in one place.
 // Now (map and live list), checks, viewings, papers, numbers, people.
 import { enter, foot, me, onRefresh, refresh, sample, settled } from './live.js';
-import { call, patch } from './db.js';
+import { call, join, patch } from './db.js';
 import { getFile } from './files.js';
+import { shown, toMail, wrongName } from './gate.js';
 import {
   state,
   change,
@@ -523,11 +524,25 @@ V.people = () => {
         `${kind}:${id}`,
         `<span class="who1">${esc((x.name || x.email || '?').trim()[0].toUpperCase())}</span>`,
         esc(x.name || x.email || x.phone),
-        esc([x.name && x.email, x.phone].filter(Boolean).join(', ') || 'No email yet'),
+        esc([x.name && shown(x.email), x.phone].filter(Boolean).join(', ') || 'No name to sign in with yet'),
         `<i class="st ${x.in ? 'yes' : 'new'}">${x.in ? 'Can sign in' : 'No sign-in yet'}</i>`,
       );
   return `<h1>People</h1><h2>Owners</h2>${s.people?.length ? `<div class="card-l">${s.people.map((o) => one('owner', o, o.id)).join('')}</div>` : nothing('No owners yet.')}<button class="btn s" data-who="owner:">Add an owner</button><h2>The team</h2><div class="card-l">${(s.crew?.length ? s.crew : STAFF.map(([, n]) => ({ name: n, in: true }))).map((x) => one(x.role || 'team', x, x.email)).join('')}</div><button class="btn s" data-who="team:">Add someone</button>`;
 };
+// a password that is easy to read out on the phone and hard to guess
+const WORDS =
+  'acacia amber anchor apple baobab basket beacon bridge candle canvas cedar cinema clover cobalt copper coral cotton desert dhow drum eagle ember engine falcon fern ferry fossil galaxy garden ginger granite guitar hammer harbour harvest hazel hibiscus honey indigo island ivory jacaranda jasmine jungle kettle kite ladder lagoon lantern lemon lion maple marble market matatu meadow mango mirror monsoon mosaic mountain nutmeg oasis ocean olive orange orchid palm papaya pebble pepper pilot planet pocket prairie quartz rhino ribbon river rocket saffron sail savanna silver simba spice station summer sunset tamarind teal temple thunder timber tulip turtle valley velvet violet volcano walnut willow window winter zebra zenith'.split(
+    ' ',
+  );
+const pick1 = (n) => {
+  // every number is as likely as the next
+  const top = 2 ** 32 - (2 ** 32 % n),
+    a = new Uint32Array(1);
+  do crypto.getRandomValues(a);
+  while (a[0] >= top);
+  return a[0] % n;
+};
+const easy = () => [...Array(4)].map(() => WORDS[pick1(WORDS.length)]).join('-') + '-' + (10 + pick1(90));
 OPEN.who = (key) => {
   if (!isLive()) return toast('In the sample there are no real people to add.');
   const [kind, id] = key.split(/:(.*)/),
@@ -535,18 +550,42 @@ OPEN.who = (key) => {
     x = (owner ? state().people.find((o) => o.id === id) : state().crew.find((c) => c.email === id)) || {},
     self = !owner && x.email === me.email,
     d = sheet(
-      `<h2 id="dh">${esc(x.name || x.email || (owner ? 'Add an owner' : 'Add someone'))}</h2><form class="fields" id="wf" novalidate><div><label for="w-n">Name</label><input id="w-n" maxlength="80" value="${esc(x.name || '')}"></div><div><label for="w-e">Email they sign in with</label><input id="w-e" type="email" autocapitalize="off" maxlength="120" value="${esc(x.email || '')}" ${!owner && id ? 'readonly' : ''}></div>${
+      `<h2 id="dh">${esc(x.name || shown(x.email) || (owner ? 'Add an owner' : 'Add someone to the team'))}</h2><form class="fields" id="wf" novalidate><div><label for="w-n">Name</label><input id="w-n" autocomplete="off" maxlength="80" value="${esc(x.name || '')}"></div><div><label for="w-e">Email or username</label><input id="w-e" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="grace.njeri" value="${esc(shown(x.email))}" ${!owner && id ? 'readonly' : ''}></div>${
         owner
-          ? `<div><label for="w-p">Phone</label><input id="w-p" type="tel" placeholder="07.." maxlength="30" value="${esc(x.phone || '')}" ${id ? 'readonly' : ''}></div>`
+          ? `<div><label for="w-p">Phone</label><input id="w-p" type="tel" autocomplete="off" placeholder="07.." maxlength="30" value="${esc(x.phone || '')}" ${id && x.phone ? 'readonly' : ''}></div>`
           : self
             ? ''
             : `<div><label for="w-r">What they do</label><select id="w-r"><option value="team">Visits spaces</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Runs everything, like you</option></select></div>`
-      }<p class="bad" role="alert" hidden></p><button class="btn">${id ? 'Make a sign-in link' : 'Add, and make their link'}</button>${id && !owner && !self ? '<button type="button" class="link" id="w-x">Take them off the team</button>' : ''}</form><div id="w-l" hidden></div>`,
+      }${
+        self
+          ? '<p class="hint">Change your own password at the foot of any page.</p>'
+          : `<div><span class="lab" id="w-h">${x.in ? 'A new way in' : 'How they get in'}</span><div class="ways" role="radiogroup" aria-labelledby="w-h"><label><input type="radio" name="way" value="pass" checked>You set a password<span>You give it to them. They can change it.</span></label><label><input type="radio" name="way" value="link">They choose their own<span>You send a private link that works once.</span></label></div></div><div id="w-pb"><label for="w-pw">Password</label><input id="w-pw" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="72" value="${easy()}"></div><p class="bad" role="alert" hidden></p><button class="btn">${id ? 'Save' : 'Add them'}</button>`
+      }${id && !owner && !self ? '<button type="button" class="link" id="w-x">Take them off the team</button>' : ''}</form><div id="w-l" hidden></div>`,
     ),
     say = (t) => {
       $('.bad', d).textContent = t;
       $('.bad', d).hidden = !t;
+    },
+    way = () => $('[name=way]:checked', d).value;
+  $('#wf', d).onchange = (e) => {
+    if (e.target.name === 'way') $('#w-pb', d).hidden = way() === 'link';
+  };
+  // a new person's username is offered from their name, until you write your own
+  if (!x.email && !self) {
+    let own = false;
+    $('#w-e', d).oninput = () => (own = true);
+    $('#w-n', d).oninput = (e) => {
+      if (!own)
+        $('#w-e', d).value = e.target.value
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[^a-z0-9 ]/g, '')
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .join('.');
     };
+  }
   if ($('#w-x', d))
     $('#w-x', d).onclick = async (e) => {
       if (!e.target.dataset.sure) {
@@ -564,31 +603,52 @@ OPEN.who = (key) => {
     };
   $('#wf', d).onsubmit = async (e) => {
     e.preventDefault();
-    const email = $('#w-e', d).value.trim().toLowerCase(),
+    if (self) return;
+    const typed = $('#w-e', d).value,
+      email = toMail(typed),
       name = $('#w-n', d).value.trim(),
       phone = $('#w-p', d)?.value.trim() || '',
-      role = owner ? 'owner' : self ? 'admin' : $('#w-r', d).value,
-      b = $('#wf .btn', d);
-    if (name.length < 2) return say('Please write their name.');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return say('Please write their email.');
-    if (phone && !phoneOk(phone)) return say('The phone should look like 0712 345 678.');
-    say('');
+      role = owner ? 'owner' : $('#w-r', d).value,
+      pass = way() === 'pass' ? $('#w-pw', d).value.trim() : '',
+      b = $('#wf > .btn', d),
+      taken =
+        email !== x.email && [...state().people, ...state().crew].some((o) => o.email === email)
+          ? 'Somebody already has that name. Pick another.'
+          : '',
+      bad =
+        name.length < 2
+          ? 'Please write their name.'
+          : wrongName(typed) ||
+            taken ||
+            (phone && !x.phone && !phoneOk(phone)
+              ? 'The phone should look like 0712 345 678.'
+              : way() === 'pass' && pass.length < 10
+                ? 'The password needs 10 letters or more.'
+                : '');
+    say(bad);
+    if (bad) return;
     b.disabled = true;
     try {
       const token = await call('invite', { kind: role, email, name, phone, owner: owner && id ? id : null }),
-        link = `${location.origin}${PAGE[role]}#join-${token}`,
+        link = pass ? `${location.origin}/login` : `${location.origin}${PAGE[role]}#join-${token}`,
+        user = shown(email),
         tel = (x.phone || phone).replace(/\D/g, '').replace(/^0/, '254'),
-        text = `Hello ${name.split(' ')[0]}, this is your private link to Halisi. Open it and choose a password. It works once, for 7 days: ${link}`;
+        first = name.split(' ')[0];
+      if (pass) await join(token, pass);
+      const text = pass
+        ? `Hello ${first}, you can now sign in to Halisi.\n\n${link}\nUsername: ${user}\nPassword: ${pass}\n\nPlease change the password after you sign in.`
+        : `Hello ${first}, this is your private link to Halisi. Open it and choose a password. It works once, for 7 days: ${link}`;
       $('#wf', d).hidden = true;
       $('#w-l', d).hidden = false;
-      $('#w-l', d).innerHTML =
-        `<p class="lead">This link is only for ${esc(name)}. It works once, for 7 days.</p><div class="fields"><input id="w-u" readonly aria-label="The link" value="${esc(link)}"></div><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(text)}">Send on WhatsApp</a><button class="btn q" id="w-c">Copy the link</button></div>`;
+      $('#dh', d).textContent = pass ? `${first} can sign in now` : `A link for ${first}`;
+      $('#w-l', d).innerHTML = pass
+        ? `<dl class="pass"><div><dt>Where</dt><dd id="w-u">${esc(link.replace('https://', ''))}</dd></div><div><dt>Username</dt><dd>${esc(user)}</dd></div><div><dt>Password</dt><dd id="w-ps">${esc(pass)}</dd></div></dl><p class="hint">Send it now. For safety we do not keep the password where anybody can read it, so it is not shown again.</p><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(text)}">Send on WhatsApp</a><button class="btn q" id="w-c">Copy</button></div>`
+        : `<p class="lead">Only for ${esc(name)}. It works once, for 7 days.</p><div class="fields"><input id="w-u" readonly aria-label="The link" value="${esc(link)}"></div><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(text)}">Send on WhatsApp</a><button class="btn q" id="w-c">Copy the link</button></div>`;
       $('#w-c', d).onclick = async () => {
         try {
-          await navigator.clipboard.writeText(link);
+          await navigator.clipboard.writeText(pass ? text : link);
           toast('Copied.');
         } catch {
-          $('#w-u', d).select();
           toast('Press and hold to copy it.');
         }
       };

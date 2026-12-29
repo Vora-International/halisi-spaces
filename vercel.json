@@ -58,6 +58,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/:id(HS-\\d{4,})",
       "destination": "/api/space?id=:id"
     },

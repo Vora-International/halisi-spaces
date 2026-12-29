@@ -102,6 +102,8 @@ export async function signIn(email, password) {
 }
 // a question or an order to one of the database's own functions
 export const call = (name, body = {}) => mine('/rest/v1/rpc/' + name, { method: 'POST', body });
+// your own password, changed while you are signed in
+export const setPassword = (password) => mine('/auth/v1/user', { method: 'PUT', body: { password } });
 export const whoami = () => call('whoami');
 // what a visitor may do without signing in: ask us, and be counted
 export const ask = (d) => send('/rest/v1/rpc/ask', { method: 'POST', body: d, open: true });

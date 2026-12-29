@@ -1,0 +1,259 @@
+/* the door: the form on the paper, and the building with its lights on */
+body.door {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  background: #f1efeb url('../img/sheet/paper.webp') 0 0 / 720px;
+}
+body.door > header:is(header, #ohead, #mhead) {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 34px clamp(20px, 4vw, 60px) 0;
+  background: none;
+  box-shadow: none;
+}
+body.door > main.gate:is(main, #o, #mg) {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(400px, 1fr) minmax(0, 1.25fr);
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  padding: 0;
+  outline: 0;
+}
+/* the same logo, boxes and button on every door, whatever the page behind it does */
+body.door > header:is(header, #ohead, #mhead) > a:first-child {
+  display: block;
+  padding: 0;
+}
+body.door > header:is(header, #ohead, #mhead) svg {
+  display: block;
+  width: auto;
+  height: 40px;
+}
+body.door > main:is(main, #o, #mg) .btn {
+  min-height: 56px;
+  border-radius: 16px;
+}
+body.door > main:is(main, #o, #mg) .fields input:is(input, [type='text'], [type='password']) {
+  min-height: 56px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+body.door > main:is(main, #o, #mg) .hint {
+  color: var(--mute);
+  font-size: 15px;
+}
+.g-in {
+  align-self: center;
+  width: 100%;
+  max-width: 540px;
+  padding: 120px clamp(20px, 4vw, 60px) 60px;
+}
+.g-in h1 {
+  max-width: 10ch;
+  font-size: clamp(40px, 4.4vw, 68px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.g-in .lead {
+  margin-top: 14px;
+  font-size: 18px;
+}
+.g-in .fields {
+  display: grid;
+  gap: 18px;
+  margin-block: 34px 20px;
+}
+.g-in .fields .btn {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 6px;
+}
+.g-in input {
+  width: 100%;
+  min-height: 56px;
+  border-radius: 14px;
+  background: #fff;
+}
+.g-in .hint {
+  margin: 0;
+  padding: 0;
+}
+.eye {
+  position: relative;
+}
+.eye input {
+  width: 100%;
+  padding-right: 58px;
+}
+.eye button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.eye button:hover {
+  color: var(--ink);
+}
+.eye .no {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.eye [aria-pressed='false'] .no {
+  opacity: 1;
+}
+.g-pic {
+  position: relative;
+  display: grid;
+  align-items: end;
+  margin: 16px 16px 16px 0;
+  border-radius: 32px;
+  background: linear-gradient(165deg, #efebff, #cfc6f6 62%, #b9adf0);
+  overflow: hidden;
+}
+.g-pic img {
+  width: 122%;
+  max-width: none;
+  height: auto;
+  margin: 0 0 5% -11%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-in > * {
+    animation: g-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .g-in > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .g-in > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .g-pic img {
+    animation: g-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+@keyframes g-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes g-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8%);
+  }
+}
+/* on a phone the building stands under the form */
+@media (max-width: 860px) {
+  body.door > header:is(header, #ohead, #mhead) {
+    padding: 22px 20px 0;
+  }
+  body.door > main.gate:is(main, #o, #mg) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(270px, 1fr);
+  }
+  .g-in {
+    max-width: 520px;
+    padding: 104px 20px 30px;
+  }
+  .g-in .fields {
+    margin-block: 26px 18px;
+  }
+  .g-pic {
+    margin: 0 12px 12px;
+    border-radius: 26px;
+  }
+  .g-pic img {
+    position: absolute;
+    bottom: -8%;
+    left: 50%;
+    width: min(118%, 620px);
+    margin: 0;
+    translate: -50% 0;
+  }
+}
+/* a new person's name and password, ready to hand over */
+.pass {
+  display: grid;
+  gap: 2px;
+  margin-top: 20px;
+  border-radius: 18px;
+  background: var(--mist);
+  overflow: hidden;
+}
+.pass > div {
+  display: grid;
+  gap: 2px;
+  padding: 14px 18px;
+}
+.pass > div + div {
+  border-top: 1px solid var(--line);
+}
+.pass dt {
+  color: var(--mute);
+  font-size: 14px;
+}
+.pass dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.ways {
+  display: grid;
+  gap: 10px;
+}
+.ways label {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.ways label:has(:checked) {
+  border-color: var(--jac);
+  background: color-mix(in srgb, var(--jac) 6%, #fff);
+}
+.ways label:has(:focus-visible) {
+  outline: 3px solid var(--jac);
+  outline-offset: 2px;
+}
+.ways input {
+  grid-row: 1 / 3;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--jac);
+}
+.ways span {
+  color: var(--mute);
+  font-size: 15px;
+  font-weight: 400;
+}
+#np {
+  margin-top: 22px;
+}

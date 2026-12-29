@@ -1,7 +1,6 @@
 // Manage: the Halisi team signs in here and puts real spaces on the site, from a phone or a computer.
 import {
   signedIn,
-  signIn,
   signOut,
   allRows,
   saveRow,
@@ -12,6 +11,7 @@ import {
   smallOf,
   PHOTOS,
 } from './db.js';
+import { door, unframe } from './gate.js';
 import { GROUPS } from './places.js';
 import { shrink, sendPhoto } from './photo.js';
 import { MORE, VAT } from './facts.js';
@@ -42,39 +42,10 @@ const trouble = (e) => {
   if (e.status === 413) return 'That photo is too big.';
   return e.message;
 };
-function login(why = '') {
-  bar();
-  o.className = 'mg-in';
-  o.innerHTML = `<h1>Your spaces</h1><p class="lead">For the Halisi team.</p><form class="fields" id="lg" novalidate><div><label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" autocapitalize="off" required></div><div><label for="l-p">Password</label><input id="l-p" type="password" autocomplete="current-password" required></div><p class="bad" role="alert" ${why ? '' : 'hidden'}>${esc(why)}</p><button class="btn">Sign in</button></form>`;
-  $('#lg').onsubmit = async (e) => {
-    e.preventDefault();
-    const say = (t) => {
-        $('.bad', o).textContent = t;
-        $('.bad', o).hidden = !t;
-      },
-      b = $('.btn', o),
-      mail = $('#l-e').value.trim(),
-      pass = $('#l-p').value;
-    if (!/^\S+@\S+\.\S+$/.test(mail)) return say('Please write your email.');
-    if (!pass) return say('Please write your password.');
-    say('');
-    b.disabled = true;
-    b.textContent = 'Signing in';
-    try {
-      await signIn(mail, pass);
-      await list();
-    } catch (x) {
-      b.disabled = false;
-      b.textContent = 'Sign in';
-      say(
-        /invalid login|invalid_credentials/i.test(x.message + x.code)
-          ? 'That email and password do not match.'
-          : x.status === 429
-            ? 'Too many tries. Wait a minute, then try again.'
-            : x.message,
-      );
-    }
-  };
+async function login(why = '') {
+  await door('admin', why);
+  unframe();
+  await list();
 }
 async function list() {
   bar();

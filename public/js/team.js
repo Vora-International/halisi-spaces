@@ -1,4 +1,5 @@
 // The team portal, made for a phone in one hand: today's route, spaces to check, viewings to host.
+import { shown } from './gate.js';
 import { enter, foot, me as user, onRefresh, sample } from './live.js';
 import { state, change, prop, fresh, happened, km, AREAS, REF, STAFF } from './store.js';
 import { $, $$, esc, toast } from './ui.js';
@@ -121,7 +122,7 @@ const OPEN = {
 document.addEventListener('click', (e) => {
   if (e.target.closest('#who-am') && !sample)
     return sheet(
-      `<h2 id="dh">${esc(user.name || user.email)}</h2><p class="lead">${esc(user.email)}</p><div class="acts"><button class="btn" data-leave>Sign out</button></div>`,
+      `<h2 id="dh">${esc(user.name || user.email)}</h2><p class="lead">${esc(shown(user.email))}</p><div class="acts"><button class="btn" data-leave>Sign out</button><button class="btn q" data-newpass>Change password</button></div>`,
     );
   if (e.target.closest('#who-am'))
     return sheet(

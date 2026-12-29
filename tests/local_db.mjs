@@ -116,6 +116,10 @@ createServer(async (q, r) => {
       });
     }
     if (p === '/auth/v1/logout') return dead.add(tok), out(204);
+    if (p === '/auth/v1/user' && m === 'PUT') {
+      if (!uid) return out(401, { message: 'JWT expired' });
+      return sql(`update auth.users set pass = ${lit(json().password)} where id = ${lit(uid)}`), out(200, {});
+    }
     // the same steps as supabase/functions/join
     if (p === '/functions/v1/join') {
       const { token, password } = json();

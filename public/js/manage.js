@@ -89,8 +89,8 @@ async function list() {
     if (b) edit(rows.find((r) => r.id === b.dataset.id));
   };
   scrollTo(0, 0);
-  // /manage#HS-0201 opens that space at once
-  const at = rows.find((r) => r.id === location.hash.slice(1));
+  // /manage?space=HS-0201 opens that space at once
+  const at = rows.find((r) => r.id === new URLSearchParams(location.search).get('space'));
   if (at) {
     history.replaceState(null, '', location.pathname);
     edit(at);

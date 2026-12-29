@@ -17,6 +17,8 @@ const DESK = {
     ],
   },
   word: { ms: 1700, pen: 14, rest: [67.4, 17.5], lie: [] },
+  lost: { ms: 2200, pen: 14, rest: [53.4, 44], lie: [] },
+  sign: { ms: 1900, pen: 15, rest: [88, 20], lie: [] },
   hero: { ms: 950, pen: 17, rest: [62.6, 13.6], lie: [] },
   sun: { ms: 2400, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
 };
@@ -106,7 +108,7 @@ async function again(el) {
   eye.disconnect();
 }
 const seen =
-  'IntersectionObserver' in window &&
+  'IntersectionObserver' in globalThis &&
   new IntersectionObserver(
     (l) =>
       l.forEach((e) => {
@@ -176,6 +178,7 @@ export function pencil(box, button) {
   const c = document.createElement('canvas'),
     g = c.getContext('2d');
   let on = false,
+    was = '',
     last = null;
   box.append(c);
   const fit = () => {
@@ -188,10 +191,11 @@ export function pencil(box, button) {
   };
   button.onclick = () => {
     on = !on;
+    was ||= button.lastElementChild.textContent;
     if (on) fit();
     box.classList.toggle('pen', on);
     button.setAttribute('aria-pressed', on);
-    button.lastChild.textContent = on ? 'Put the pencil down' : 'Draw on the plan';
+    button.lastElementChild.textContent = on ? 'Put the pencil down' : was;
   };
   c.onpointerdown = (e) => {
     c.setPointerCapture(e.pointerId);

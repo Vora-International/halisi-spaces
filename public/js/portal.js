@@ -2,6 +2,9 @@
 import { state, prop, ago, parse, STAFF } from './store.js';
 import { $, $$, esc, stacked, wa } from './ui.js';
 import { pic, title } from './card.js';
+import { go, plain } from './where.js';
+// the address of a tab: /admin/checks. ?sample stays
+export const to = (k) => `/${location.pathname.split('/')[1]}${k ? '/' + k : ''}${location.search}`;
 export const I = (d) =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -35,15 +38,25 @@ export function portal({ name, tabs, dots = () => ({}), ask, sample, after = {} 
     `<a href="/" aria-label="Halisi Spaces, home">${stacked(38)}</a>${name ? `<span class="who">${name}</span>` : ''}<nav aria-label="Portal">${Object.entries(
       tabs,
     )
-      .map(([k, [n, d]]) => `<a href="#${k}" aria-label="${n}">${I(d)}<span>${n}</span></a>`)
+      .map(
+        ([k, [n, d]]) => `<a href="${to(k)}" data-tab="${k}" aria-label="${n}">${I(d)}<span>${n}</span></a>`,
+      )
       .join('')}</nav>${ask}`;
+  const first = Object.keys(tabs)[0];
+  // addresses from before: /admin#checks is now /admin/checks
+  const mend = () => {
+    const h = location.hash.slice(1);
+    if (h && !h.startsWith('join-')) history.replaceState(null, '', to(h === first ? '' : h));
+  };
+  mend();
+  $(`#ohead [data-tab="${first}"]`).href = to('');
   let was;
   const show = (keep) => {
-    const [h, arg] = location.hash.slice(1).split(/-(.*)/),
+    const [h, arg] = (location.pathname.split('/')[2] || '').split(/-(.*)/),
       tab = tabs[h] ? h : after[h] ? h : Object.keys(tabs)[0],
       d = dots();
     $$('#ohead nav a').forEach((a) => {
-      const k = a.hash.slice(1);
+      const k = a.dataset.tab;
       k === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
       a.classList.toggle('has', !!d[k]);
     });
@@ -60,7 +73,23 @@ export function portal({ name, tabs, dots = () => ({}), ask, sample, after = {} 
     if (was && keep !== true) o.focus({ preventScroll: true });
     was = tab;
   };
-  addEventListener('hashchange', () => show());
+  addEventListener('moved', () => show());
+  addEventListener('popstate', () => {
+    mend();
+    show();
+  });
+  addEventListener('hashchange', () => {
+    if (!location.hash) return;
+    mend();
+    show();
+  });
+  document.addEventListener('click', (e) => {
+    const l = e.target.closest('a[href]');
+    if (!l || l.target || l.origin !== location.origin || !plain(e)) return;
+    if (l.pathname.split('/')[1] !== location.pathname.split('/')[1]) return;
+    e.preventDefault();
+    go(l.pathname + l.search, l.pathname === location.pathname);
+  });
   return show;
 }
 export const help = (t) =>

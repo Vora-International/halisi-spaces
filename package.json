@@ -8,8 +8,8 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "python3 tests/customer_test.py",
-    "pages": "node scripts/build.mjs && node scripts/pages.mjs",
-    "format": "prettier --write public/js public/css scripts",
+    "pages": "node scripts/build.mjs && node scripts/pages.mjs && python3 scripts/draw.py && node scripts/pages.mjs",
+    "format": "prettier --write public/js public/css scripts api",
     "test:devices": "python3 tests/device_test.py",
     "test:browsers": "python3 tests/browsers.py firefox && python3 tests/browsers.py webkit"
   },

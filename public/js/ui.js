@@ -171,9 +171,9 @@ export function viewer(list, i, from) {
     x0 = null;
   };
   const shut = () => d.close();
-  addEventListener('hashchange', shut, { once: true });
+  addEventListener('popstate', shut, { once: true });
   d.onclose = () => {
-    removeEventListener('hashchange', shut);
+    removeEventListener('popstate', shut);
     document.documentElement.style.overflow = over;
     d.remove();
   };

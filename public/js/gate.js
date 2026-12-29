@@ -58,16 +58,16 @@ export const words = (x) =>
       ? 'Too many tries. Wait a minute, then try again.'
       : x.message;
 const HELLO = {
-  owner: ['Your spaces, in one place.', 'For owners listed with Halisi.'],
-  admin: ['The whole of Halisi.', 'For the people who run it.'],
-  team: ['Your visits for today.', 'For the people who check the spaces.'],
-  login: ['Welcome back.', 'Owners and the Halisi team sign in here.'],
+  owner: ['Your spaces, in one place.', 'Sign in to see your visits, offers and papers.'],
+  admin: ['Welcome back.', 'Sign in to see what happens today.'],
+  team: ['Your visits for today.', 'Sign in to see where to go first.'],
+  login: ['Welcome back.', 'Sign in to carry on where you stopped.'],
 };
 export const door = (kind, why = '') =>
   new Promise((done) => {
     const [h, t] = HELLO[kind],
       o = frame(
-        `<h1>${h}</h1><p class="lead">${t}</p><form class="fields" id="lg" novalidate><div><label for="l-e">Email or username</label><input id="l-e" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>${secret('l-p', 'Password', 'current-password')}<p class="bad" role="alert" ${why ? '' : 'hidden'}>${esc(why)}</p><button class="btn">Sign in</button></form><p class="hint">First time, or forgot your password? <a class="link" target="_blank" rel="noopener" href="${wa('Hello Halisi, please help me sign in.')}">Ask us</a></p>`,
+        `<h1>${h}</h1><p class="lead">${t}</p><form class="fields" id="lg" novalidate><div><label for="l-e">Email or username</label><input id="l-e" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>${secret('l-p', 'Password', 'current-password')}<p class="bad" role="alert" ${why ? '' : 'hidden'}>${esc(why)}</p><button class="btn">Sign in</button></form><p class="hint"><a class="link" target="_blank" rel="noopener" href="${wa('Hello Halisi, I forgot my password. Please help me sign in.')}">Forgot your password?</a></p>`,
       ),
       say = (x) => {
         $('.bad', o).textContent = x;

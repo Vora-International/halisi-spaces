@@ -8,7 +8,7 @@ const swap = (s, a, b) => {
 };
 export function build(
   home,
-  { start, title, name = title, text, url, image, view = '', read = '', data = [], hide },
+  { start, title, name = title, text, url, image, view = '', read = '', rows = '', data = [], hide },
 ) {
   const set = (re, v) => (s = swap(s, re, (_, a) => a + esc(v)));
   let s = swap(home, /<html lang="en-KE">/, `<html lang="en-KE" data-start="${start}">`);
@@ -27,6 +27,8 @@ export function build(
     (_, a, b) =>
       `<template id="home-late"><div id="home">${a}\n</div></template>\n<div id="view"${b}>${view}`,
   );
+  s = swap(s, /<header id="bar"[^>]*>/, () => '<header id="bar" class="page">');
+  if (rows) s = swap(s, /<section id="read"/, () => rows + '<section id="read"');
   if (read)
     s = swap(
       s,

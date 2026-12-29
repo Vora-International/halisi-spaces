@@ -20,7 +20,7 @@ export async function house(box, still) {
   const small = box.clientWidth * Math.min(devicePixelRatio, 3) < 1250 ? '-m' : '';
   const parts = PARTS.map(([name, file, x, y, w, h]) => {
     const el = new Image();
-    el.src = `img/build/${file}${small}.webp`;
+    el.src = `/img/build/${file}${small}.webp`;
     el.alt = '';
     el.draggable = false;
     el.style.cssText = `left:${(x / VW) * 100}%;top:${(y / VH) * 100}%;width:${(w / VW) * 100}%;height:${(h / VH) * 100}%`;
@@ -50,7 +50,7 @@ export async function house(box, still) {
   };
   if (still) {
     people.forEach((p) => {
-      p.el.style.backgroundImage = `url(img/build/${p.file}${small}.webp)`;
+      p.el.style.backgroundImage = `url(/img/build/${p.file}${small}.webp)`;
       stand(p, p.from, 0);
     });
     return { start() {} };
@@ -173,7 +173,7 @@ export async function house(box, still) {
   };
   // the people come last, so their pictures never hold up the building
   const bring = () =>
-    people.forEach((p) => (p.el.style.backgroundImage = `url(img/build/${p.file}${small}.webp)`));
+    people.forEach((p) => (p.el.style.backgroundImage = `url(/img/build/${p.file}${small}.webp)`));
   const run = () => {
     if (raf) return;
     last = performance.now();

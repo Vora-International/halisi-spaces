@@ -1,7 +1,9 @@
 // Makes the pages that stand on their own: /offices, /godowns, /shops, /guide, /about and the legal ones.
 // Each is index.html with its own title, description, words and address. Run after every change: npm run pages
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { build, esc } from '../api/_page.js';
+import '../api/_browser.js';
+import { LOST } from '../public/js/pages.js';
 import { SITE } from './site.mjs';
 import { GUIDE, TYPES } from '../public/js/answers.js';
 const dir = new URL('../public/', import.meta.url),
@@ -12,6 +14,11 @@ let home = readFileSync(file, 'utf8').replace(
   SITE,
 );
 writeFileSync(file, home);
+// what each page looks like when it is drawn: made by scripts/draw.py
+const drawn = new URL('../pages/views.json', import.meta.url),
+  VIEWS = existsSync(drawn) ? JSON.parse(readFileSync(drawn, 'utf8')) : {};
+// these are filled in for each visitor by api/list.js, so they stay out of public/
+const LISTS = ['spaces', 'offices', 'godowns', 'shops'];
 let group = 0;
 // one answer open at a time in each list
 const qa = (l, open, n = 'qa' + ++group) =>
@@ -61,7 +68,6 @@ const PAGES = [
     name,
     text,
     start: 'find-' + type,
-    view: `<h1>${name}</h1><p>${text}</p>`,
     read: part(TYPES[type].title, TYPES[type].list, {
       text: TYPES[type].text,
       more: '<a class="btn q" href="/guide">All questions</a>',
@@ -69,6 +75,37 @@ const PAGES = [
     }),
     data: [faq(TYPES[type].list)],
   })),
+  {
+    path: 'spaces',
+    start: 'find',
+    name: 'Spaces to let in Nairobi',
+    text: 'Every office, godown and shop Halisi has visited and checked in Nairobi, with the full monthly cost, size and power.',
+  },
+  {
+    path: 'list',
+    name: 'Ask to be listed',
+    text: 'Have an office, godown or shop to let in Kenya? Ask Halisi to list it. We visit it, photograph it and bring people to see it.',
+  },
+  {
+    path: 'shortlist',
+    name: 'Tell us what you need',
+    text: 'Tell Halisi what your business needs, and our team looks for an office, godown or shop that fits.',
+  },
+  {
+    path: 'saved',
+    name: 'Saved spaces',
+    text: 'The spaces you saved, side by side.',
+    view: '<div style="min-height:100svh"></div>', // only this browser knows what was saved
+    hide: true,
+  },
+  {
+    path: '404',
+    start: 'lost',
+    name: 'Not found',
+    text: 'This page is not here.',
+    view: LOST,
+    hide: true,
+  },
   {
     path: 'guide',
     name: 'Questions about renting in Nairobi',
@@ -80,7 +117,6 @@ const PAGES = [
     path: 'about',
     name: 'How we choose spaces in Nairobi',
     text: 'How Halisi finds, visits and checks offices, godowns and shops in Nairobi before they go up, and how to ask for yours to be listed.',
-    view: '<h1>We go and see for ourselves.</h1><p>Every space with our name on it has had our feet on its floor. You show us the space. We read the papers: ID, title deed and KRA PIN side by side, then an official land search. We go and see it, test the power and take our own photos. Then people come to see it, on a day that suits you. Halisi is Swahili for genuine, and it is made by Vora.</p>',
   },
   {
     path: 'privacy',
@@ -94,15 +130,16 @@ const PAGES = [
     text: 'Halisi Spaces sets no cookies. See what it keeps in your browser, and delete it.',
   },
 ];
-for (const { path, name, text, start = path, view, read, data = [] } of PAGES)
+for (const { path, name, text, start = path, view, read, data = [], hide } of PAGES)
   writeFileSync(
-    new URL(path + '.html', dir),
+    new URL(path + '.html', LISTS.includes(path) ? new URL('../pages/', import.meta.url) : dir),
     build(home, {
       start,
       title: `Halisi Spaces | ${name}`,
       text,
       url: `${SITE}/${path}`,
-      view: view ?? (read ? '' : `<h1>${name}</h1><p>${text}</p>`),
+      view: view || VIEWS[path] || '',
+      hide,
       read,
       data: [crumb(name, path), ...data],
     }),

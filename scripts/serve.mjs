@@ -20,10 +20,12 @@ const types = {
 };
 // /db goes to the database, or to the stand-in the tests use: DB=http://localhost:3099
 const db = process.env.DB;
+process.env.ROWS_MS ??= db ? '0' : '20000'; // tests change the spaces and look at once
 const port = Number(process.env.PORT || 3000);
 
+process.on('uncaughtException', (e) => console.error(e)).on('unhandledRejection', (e) => console.error(e));
 createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path.startsWith('/db/')) {
     if (!db) return (res.statusCode = 503), res.end('{}');
     const parts = [];
@@ -57,7 +59,19 @@ createServer(async (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.end(out.html);
   }
-  // /offices opens offices.html, the same as on Vercel
+  // the lists are drawn for each visitor
+  const which = /^\/(spaces|offices|godowns|shops)$/.exec(path)?.[1];
+  if (which) {
+    const { list } = await import('../api/list.js');
+    for (const r of rules)
+      if (new RegExp('^' + r.source + '$').test(path))
+        for (const h of r.headers) res.setHeader(h.key, h.value);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.end(await list(which, new URL(req.url, 'http://x').search, db));
+  }
+  // /admin/checks is a tab of /admin
+  path = path.replace(/^\/(owner|admin|team)\/[^/]+$/, '/$1');
+  // /about opens about.html, the same as on Vercel
   const file = normalize(
     join(root, path.endsWith('/') ? path + 'index.html' : extname(path) ? path : path + '.html'),
   );
@@ -75,6 +89,7 @@ createServer(async (req, res) => {
     res.end(body);
   } catch {
     res.statusCode = 404;
-    res.end('Not found');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(extname(path) ? 'Not found' : await readFile(root + '404.html'));
   }
 }).listen(port, () => console.log(`http://localhost:${port}`));

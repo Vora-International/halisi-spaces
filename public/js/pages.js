@@ -7,6 +7,7 @@ import { spot, MAP, CREDIT, face } from './map.js';
 import { WHATSAPP } from './config.js';
 import { ask, tell } from './db.js';
 import { MORE } from './facts.js';
+import { pathOf } from './where.js';
 import {
   state,
   change,
@@ -42,13 +43,13 @@ const MAX = [
   ['500000', 'Up to KSh 500,000'],
   ['1000000', 'Up to KSh 1 million'],
 ];
-// the choices live in the address too, so a search can be sent to somebody: #find?type=Office&upto=200000
+// the choices live in the address too, so a search can be sent to somebody: /offices?upto=200000
 const KEEP = { type: 'type', area: 'area', size: 'size', power: 'power', max: 'upto', sort: 'order' };
-export const readFilter = (q) => {
+export const readFilter = (q, type) => {
   const u = new URLSearchParams(q),
     get = (k, l) => (l.includes(u.get(KEEP[k])) ? u.get(KEEP[k]) : '');
   setFilter({
-    type: get('type', ['Office', 'Godown', 'Shop']),
+    type: type || get('type', ['Office', 'Godown', 'Shop']),
     area: (u.get('area') || '').slice(0, 40),
     size: get('size', ['s', 'm', 'l']),
     power: get('power', ['3']),
@@ -60,13 +61,19 @@ export const readFilter = (q) => {
     map: u.get('view') === 'map',
   });
 };
-const writeFilter = () => {
-  // /offices and its sisters keep their own clean address
-  if (!location.hash) return;
+const LISTS = { '': '/spaces', Office: '/offices', Godown: '/godowns', Shop: '/shops' };
+export const filterPath = () => {
   const u = new URLSearchParams();
-  for (const [k, n] of Object.entries(KEEP)) if (F[k] && F[k] !== 'new') u.set(n, F[k]);
+  for (const [k, n] of Object.entries(KEEP)) if (k !== 'type' && F[k] && F[k] !== 'new') u.set(n, F[k]);
   if (F.map) u.set('view', 'map');
-  history.replaceState(history.state, '', '#find' + (String(u) ? '?' + u : ''));
+  return LISTS[F.type] + (String(u) ? '?' + u : '');
+};
+const writeFilter = () => {
+  history.replaceState(history.state, '', filterPath());
+  // the words under a list belong to that list only
+  $('#read').hidden =
+    pathOf(document.documentElement.dataset.start || 'home') !== location.pathname ||
+    !$('#read').childElementCount;
 };
 const seg = (k, opts) =>
   `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
@@ -98,12 +105,12 @@ function map(l) {
   return `<div class="mapview"><div class="maparea" role="group" aria-label="Spaces by area">${MAP}${CREDIT}${areas
     .map((a, i) => {
       const first = l.find((p) => p.area === a);
-      return `<a class="pin" style="${at(AREAS[a])}" href="#space-${first.id}" aria-label="${esc(title(first))}">${face(first)}<b>${i + 1}</b></a>`;
+      return `<a class="pin" style="${at(AREAS[a])}" href="/${first.id}" aria-label="${esc(title(first))}">${face(first)}<b>${i + 1}</b></a>`;
     })
     .join('')}</div><ol class="maplist">${l
     .map(
       (p) =>
-        `<li><a href="#space-${p.id}"><b>${areas.indexOf(p.area) + 1 || '·'}</b><span>${esc(title(p))}<small>${p.size.toLocaleString('en-KE')} sq ft</small></span><i>${ksh(all(p))}</i></a></li>`,
+        `<li><a href="/${p.id}"><b>${areas.indexOf(p.area) + 1 || '·'}</b><span>${esc(title(p))}<small>${p.size.toLocaleString('en-KE')} sq ft</small></span><i>${ksh(all(p))}</i></a></li>`,
     )
     .join(
       '',
@@ -111,6 +118,27 @@ function map(l) {
 }
 const I = (d) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+// what a list shows for the choices made. Also used by api/list.js, which writes it into the page
+export function listed() {
+  let l = results();
+  // the place or kind asked for has nothing, so say it and show what we do have
+  const none = F.ask || (!l.length && !F.size && !F.power && !F.max),
+    count = none
+      ? F.ask
+        ? `We don’t have “${F.ask}” right now`
+        : nothing(F.type, F.area)
+      : l.length
+        ? `${l.length} ${(F.type || 'Space').toLowerCase()}${l.length > 1 ? 's' : ''} to let`
+        : 'No match yet';
+  if (none) l = instead(liveProps(), F.type, F.area);
+  return {
+    l,
+    none,
+    count,
+    kind: `${(!none && F.area) || 'All areas'}.${samples() ? ' Samples for now.' : ''}`,
+    grid: `<h2 class="vh">Results</h2><div class="grid">${l.map((p) => card(p)).join('')}</div>`,
+  };
+}
 export function find(v) {
   const areas = [...new Set([...liveProps().map((p) => p.area), F.area].filter(Boolean))].sort();
   v.innerHTML = `<div class="ftop"><h1 id="cnt"></h1><div class="ficons"><div class="seg two-i" role="group" aria-label="View"><button type="button" data-f="map" data-v="false" aria-label="Photos">${I('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</button><button type="button" data-f="map" data-v="true" aria-label="Map">${I('M12 21s7-6.2 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z')}</button></div><button type="button" id="more" aria-label="Filters" aria-expanded="false" aria-controls="fx">${I('M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z')}</button></div>
@@ -133,24 +161,13 @@ export function find(v) {
  ])}</div>
  <div class="f"><label for="f-max">Rent a month, all in</label><select id="f-max">${MAX.map(([k, t]) => `<option value="${k}" ${k === F.max ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
  <div class="f"><label for="f-area">Area</label><select id="f-area"><option value="">All areas</option>${areas.map((a) => `<option ${a === F.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div><div class="f"><label for="f-sort">Order</label><select id="f-sort"><option value="new">Newest visit</option><option value="low">Lowest cost</option><option value="big">Largest</option></select></div></div>
- <p class="fnote"><span id="kind"></span><a class="link" href="#shortlist">Tell us what you need</a></p><div id="tell" aria-live="polite" hidden></div><div id="res"></div><p class="fnote end"><span>Have a space like these?</span><a class="link" href="#list">Ask to be listed</a></p>`;
+ <p class="fnote"><span id="kind"></span><a class="link" href="/shortlist">Tell us what you need</a></p><div id="tell" aria-live="polite" hidden></div><div id="res"></div><p class="fnote end"><span>Have a space like these?</span><a class="link" href="/list">Ask to be listed</a></p>`;
   $('#f-sort').value = F.sort;
   const draw = () => {
-    let l = results();
-    // the place or kind asked for has nothing, so say it and show what we do have
-    const none = F.ask || (!l.length && !F.size && !F.power && !F.max);
-    $('#cnt').textContent = none
-      ? F.ask
-        ? `We don’t have “${F.ask}” right now`
-        : nothing(F.type, F.area)
-      : l.length === 1
-        ? '1 space'
-        : l.length
-          ? l.length + ' spaces'
-          : 'No match yet';
-    if (none) l = instead(liveProps(), F.type, F.area);
+    const { l, none, count, kind } = listed();
+    $('#cnt').textContent = count;
     $('#cnt').classList.toggle('none', !!none);
-    $('#kind').textContent = `${(!none && F.area) || 'All areas'}.${samples() ? ' Samples for now.' : ''}`;
+    $('#kind').textContent = kind;
     // like a good shop: say what was understood, offer the other readings, then what we do have
     const tell = $('#tell'),
       name = [F.type, F.area].filter(Boolean).join(' in ');
@@ -165,10 +182,10 @@ export function find(v) {
       $('#res'),
       () =>
         ($('#res').innerHTML = !l.length
-          ? `<div class="empty"><h2>Nothing fits that yet</h2><p>We only list what we have checked, so the list is short. Clear the filters, or tell us what you need and we will look for it.</p><button class="btn" id="clr">Clear filters</button> <a class="btn q" href="#shortlist">Tell us what you need</a></div>`
+          ? `<div class="empty"><h2>Nothing fits that yet</h2><p>We only list what we have checked, so the list is short. Clear the filters, or tell us what you need and we will look for it.</p><button class="btn" id="clr">Clear filters</button> <a class="btn q" href="/shortlist">Tell us what you need</a></div>`
           : F.map
             ? map(l)
-            : `<h2 class="vh">Results</h2><div class="grid">${l.map((p) => card(p)).join('')}</div>`),
+            : listed().grid),
     );
     $$('[data-f]', v).forEach((b) => b.setAttribute('aria-pressed', String(F[b.dataset.f]) === b.dataset.v));
   };
@@ -233,17 +250,8 @@ function plan(p, small) {
   return `<svg class="plan" viewBox="${small ? `-8 -8 ${W + 16} ${H + 20}` : `-8 -52 ${W + 156} ${H + 82}`}" style="width:100%;height:auto" ${small ? 'aria-hidden="true"' : `role="img" aria-label="Floor plan, ${w.toFixed(1)} by ${d.toFixed(1)} metres"`}><rect width="${W}" height="${H}" fill="#fff" stroke="var(--ink)" stroke-width="9"/>${bays}<g ${small ? 'display="none"' : ''} font-family="var(--font)" font-size="21" font-weight="600" fill="var(--ink)"><text x="${W / 2}" y="-24" text-anchor="middle">${w.toFixed(1)} m</text><text x="${W + 20}" y="${H / 2 + 7}">${d.toFixed(1)} m</text><text x="${W / 2}" y="${H / 2 + 7}" text-anchor="middle" font-size="26">${p.size.toLocaleString('en-KE')} sq ft</text></g></svg>`;
 }
 const opened = new Set();
-export function space(v, id) {
-  const p = prop(id);
-  if (!p || !fresh(p)) {
-    v.innerHTML = `<div class="empty"><h1 style="font-size:48px">This space is not listed</h1><p style="margin-top:14px">${p ? 'It has not passed all three checks, or its 90 days are up. It comes back after our next visit.' : 'We could not find that listing. It may have been let.'}</p><a class="btn" href="#find">See spaces open now</a></div>`;
-    return;
-  }
-  if (samples()) seenNow(p);
-  else if (!opened.has(id)) {
-    opened.add(id); // counted once, with nothing about who opened it
-    tell('seen', { space: id });
-  }
+// the whole page of one space, as words. Also used by api/space.js
+export function spaceHtml(p) {
   const c = AREAS[p.area],
     next = new Date(parse(p.checks.visit).getTime() + 90 * 864e5);
   const shots = p.photos.map((k) => pic(k, '100vw', true)),
@@ -302,19 +310,45 @@ export function space(v, id) {
       ...MORE.filter(([k]) => k !== 'deposit' && p.more?.[k]).map(([k, n]) => [n, p.more[k]]),
       ['Listing', p.id],
     ].filter(Boolean);
-  v.innerHTML = `<div class="gal">${tiles.join('')}</div>
+  return `<div class="gal">${tiles.join('')}</div>
  <div class="split"><div><h1>${esc(title(p))}</h1><p style="margin-top:18px;max-width:56ch;font-size:19px">${esc(p.desc || '')}</p>
  <dl class="keyf">${key.map(([k, a, b]) => `<div><dt>${icon(k)}<span>${b}</span></dt><dd>${esc(a)}</dd></div>`).join('')}</dl>
  <section style="margin-bottom:64px"><h2 class="sub">Details</h2><div class="rows">${more.map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div></section>
  <section class="report">${stampOf(p.checks.visit, 210)}<div><h2 id="checks-h" tabindex="-1">What we checked</h2><div class="rows"><div><span>Owner’s ID matches the title</span><b class="n">${short(p.checks.docs)}</b></div><div><span>Land search, no cautions</span><b class="n">${short(p.checks.search)}</b></div><div><span>Visited and photographed</span><b class="n">${short(p.checks.visit)}</b></div></div><p class="mute" style="margin-top:12px">We go back by ${nice(iso(next))}. These checks help you decide. They are not legal advice or a guarantee.</p></div></section>
  <section style="margin-top:64px"><h2 class="sub" id="plan-h" tabindex="-1">Floor plan</h2>${plan(p)}<p class="mute">A simple outline from the size we were given. Distances to the city and airport are straight lines.</p></section></div>
  <aside><p class="price">${ksh(all(p))}</p><p class="mute" style="margin:8px 0 18px">a month, all in${p.was > p.rent ? `. Was ${ksh(p.was + p.service)}` : ''}</p><div class="rows"><div><span>Rent</span><b class="n">${ksh(p.rent)}</b></div><div><span>Service charge</span><b class="n">${ksh(p.service)}</b></div>${p.more?.vat ? `<div><span>VAT</span><b>${esc(p.more.vat)}</b></div>` : ''}<div><span>${p.more?.deposit ? 'Deposit' : 'Deposit and terms'}</span><b>${esc(p.more?.deposit || 'In the lease')}</b></div></div>
- <div style="display:flex;gap:22px;margin:4px 0 22px"><button class="link" data-save="${p.id}" aria-pressed="${state().saved.includes(p.id)}">${state().saved.includes(p.id) ? 'Saved' : 'Save'}</button><a class="link" href="#saved">Compare saved</a><button class="link" id="share" type="button">Share</button></div>
- <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><fieldset class="days"><legend>Pick a day</legend>${days.map((d, i) => `<label><input type="radio" name="day" value="${day(d)}" ${i ? '' : 'checked'}><span>${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b></span></label>`).join('')}</fieldset><fieldset class="days wide"><legend>Time</legend>${['Morning', 'Afternoon'].map((t, i) => `<label><input type="radio" name="time" value="${t.toLowerCase()}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}</fieldset><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Someone from Halisi meets you there. Have your advocate read any lease before you sign.</p></form><div class="talk"><span>Rather talk first?</span><a class="link" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I have a question about ${title(p)} (${p.id}).`)}">WhatsApp</a><a class="link" href="tel:+${WHATSAPP}">Call</a></div></aside></div>${near.length ? `<section class="near"><div class="top"><h2 class="sub" style="margin:0">More we have seen</h2><a class="link" href="#find">See every space</a></div><div class="grid">${near.map((x) => card(x)).join('')}</div></section>` : ''}<div id="buy"><span><b>${ksh(all(p))}</b>a month, all in</span><button class="btn s">Request a viewing</button></div>`;
+ <div style="display:flex;gap:22px;margin:4px 0 22px"><button class="link" data-save="${p.id}" aria-pressed="${state().saved.includes(p.id)}">${state().saved.includes(p.id) ? 'Saved' : 'Save'}</button><a class="link" href="/saved">Compare saved</a><button class="link" id="share" type="button">Share</button></div>
+ <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><fieldset class="days"><legend>Pick a day</legend>${days.map((d, i) => `<label><input type="radio" name="day" value="${day(d)}" ${i ? '' : 'checked'}><span>${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b></span></label>`).join('')}</fieldset><fieldset class="days wide"><legend>Time</legend>${['Morning', 'Afternoon'].map((t, i) => `<label><input type="radio" name="time" value="${t.toLowerCase()}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}</fieldset><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Someone from Halisi meets you there. Have your advocate read any lease before you sign.</p></form><div class="talk"><span>Rather talk first?</span><a class="link" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I have a question about ${title(p)} (${p.id}).`)}">WhatsApp</a><a class="link" href="tel:+${WHATSAPP}">Call</a></div></aside></div>${near.length ? `<section class="near"><div class="top"><h2 class="sub" style="margin:0">More we have seen</h2><a class="link" href="/spaces">See every space</a></div><div class="grid">${near.map((x) => card(x)).join('')}</div></section>` : ''}<div id="buy"><span><b>${ksh(all(p))}</b>a month, all in</span><button class="btn s">Request a viewing</button></div>`;
+}
+// an address that leads nowhere. The drawing is made by scripts/lost.py
+export const LOST = `<div class="lost"><div class="sh" data-sheet="lost" role="img" aria-label="404, drawn by hand in pencil"></div><div class="l-tx"><div><h1>Nothing is built here.</h1><p>The page moved, or the link has a mistake.</p></div><p><a class="btn" href="/spaces">Find a space</a> <a class="btn q" href="/">Go to the start</a> <button type="button" class="btn q" id="pencil" aria-pressed="false"><span>Draw something</span></button></p></div></div>`;
+export const lost = (v) => {
+  v.innerHTML = LOST;
+  pencil($('.sh', v), $('#pencil'));
+};
+// a space that was let, was taken down or waits for our next visit: say so, and show what is open
+export const GONE = () => {
+  const open = liveProps().slice(0, 3);
+  return `<div class="gone"><div><h1>This space is not available now.</h1><p>It may be taken, or it waits for our next visit. Tell us what you need and we look for one like it.</p><p class="g-go"><a class="btn" href="/shortlist">Tell us what you need</a> <a class="btn q" href="/spaces">See every space</a></p></div><div class="sh" data-sheet="sign" role="img" aria-label="A hand-drawn sign on a nail. It says: not now"></div></div>${open.length ? `<section class="near"><div class="top"><h2 class="sub" style="margin:0">Open now</h2></div><div class="grid">${open.map((x) => card(x)).join('')}</div></section>` : ''}`;
+};
+export function space(v, id) {
+  const p = prop(id);
+  if (!p || !fresh(p)) return (v.innerHTML = GONE());
+  if (samples()) seenNow(p);
+  else if (!opened.has(id)) {
+    opened.add(id); // counted once, with nothing about who opened it
+    tell('seen', { space: id });
+  }
+  v.innerHTML = spaceHtml(p);
   v.onclick = (e) => {
     const s = e.target.closest('[data-shot]'),
       t = e.target.closest('[data-to]');
-    if (s) viewer(shots, +s.dataset.shot, s);
+    if (s)
+      viewer(
+        p.photos.map((k) => pic(k, '100vw', true)),
+        +s.dataset.shot,
+        s,
+      );
     if (t) {
       const h = $('#' + t.dataset.to);
       h.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' });
@@ -323,7 +357,7 @@ export function space(v, id) {
   };
   // each real space has its own address, with its photo, so it looks right in a chat
   $('#share').onclick = async () => {
-    const url = location.origin + (samples() ? '/#space-' : '/') + p.id;
+    const url = location.origin + '/' + p.id;
     try {
       if (navigator.share && matchMedia('(pointer:coarse)').matches)
         return await navigator.share({ title: title(p), url });
@@ -409,12 +443,12 @@ export function saved(v) {
     .saved.map(prop)
     .filter((p) => p && fresh(p));
   if (!l.length) {
-    v.innerHTML = `<div class="empty"><h1 style="font-size:48px">Nothing saved yet</h1><p style="margin-top:14px">Save two or three spaces and compare them here, side by side.</p><a class="btn" href="#find">Find a space</a></div>`;
+    v.innerHTML = `<div class="empty"><h1 style="font-size:48px">Nothing saved yet</h1><p style="margin-top:14px">Save two or three spaces and compare them here, side by side.</p><a class="btn" href="/spaces">Find a space</a></div>`;
     return;
   }
   // one space has nothing beside it yet, so it is shown the way it looks in the list
   if (l.length === 1) {
-    v.innerHTML = `<div class="top"><h1>Saved</h1></div><div class="grid one-s">${card(l[0])}<div class="next-s"><h2>Save one more, and compare.</h2><p>Rent, size, power and parking, side by side.</p><a class="btn" href="#find">Find another space</a></div></div>`;
+    v.innerHTML = `<div class="top"><h1>Saved</h1></div><div class="grid one-s">${card(l[0])}<div class="next-s"><h2>Save one more, and compare.</h2><p>Rent, size, power and parking, side by side.</p><a class="btn" href="/spaces">Find another space</a></div></div>`;
     return;
   }
   const best = (f, lo) => (l.length > 1 ? (lo ? Math.min : Math.max)(...l.map(f)) : NaN),
@@ -429,7 +463,7 @@ export function saved(v) {
       ['Available', freeText],
       ['Last visit', (p) => short(p.checks.visit)],
     ];
-  v.innerHTML = `<div class="top"><h1>Side by side</h1><p class="mute">The best figure in each row is in violet.</p></div>${l.length > 3 ? `<p class="mute swipe">Swipe the table to see all ${l.length}.</p>` : ''}<div class="cmpbox"><table class="cmp" style="--n:${l.length};--k:${l.length > 3 ? 2.35 : l.length}"><thead><tr><th scope="col"></th>${l.map((p) => `<th scope="col"><a href="#space-${p.id}">${pic(p.photos[0], '30vw') || none}<span>${esc(title(p))}</span></a><button class="link" data-save="${p.id}" aria-pressed="true">Remove</button></th>`).join('')}</tr></thead><tbody>${R.map(([n, t, val, lo]) => `<tr><th scope="row">${n}</th>${l.map((p) => `<td class="${val && val(p) === best(val, lo) ? 'best' : ''}">${esc(t(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  v.innerHTML = `<div class="top"><h1>Side by side</h1><p class="mute">The best figure in each row is in violet.</p></div>${l.length > 3 ? `<p class="mute swipe">Swipe the table to see all ${l.length}.</p>` : ''}<div class="cmpbox"><table class="cmp" style="--n:${l.length};--k:${l.length > 3 ? 2.35 : l.length}"><thead><tr><th scope="col"></th>${l.map((p) => `<th scope="col"><a href="/${p.id}">${pic(p.photos[0], '30vw') || none}<span>${esc(title(p))}</span></a><button class="link" data-save="${p.id}" aria-pressed="true">Remove</button></th>`).join('')}</tr></thead><tbody>${R.map(([n, t, val, lo]) => `<tr><th scope="row">${n}</th>${l.map((p) => `<td class="${val && val(p) === best(val, lo) ? 'best' : ''}">${esc(t(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export function shortlist(v) {
@@ -532,7 +566,7 @@ export function about(v) {
   v.innerHTML = `<div class="about"><h1>We go ${pi('godown-a-m', 'office-c-m', 'shop-m')} and see for ourselves.</h1><p class="big">That is how we do it. Every space with our name on it has had our feet on its floor.</p>
  <div class="table"><div class="sh plan" data-sheet="plan"></div><button type="button" class="btn s q" id="pencil" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500 17.500 10"/></svg><span>Draw on the plan</span></button></div>
  <ol class="walk">${STEPS.map(([k, a, b, im]) => `<li><div class="pin-up ${k}">${k === 'deed' ? '' : `<div class="sk" data-draw="${k}"></div>`}${im}</div><div class="tx"><h2>${a}</h2><p>${b}</p></div></li>`).join('')}</ol>
- <div class="who"><div class="sh sun" data-sheet="sun"></div><div><h2>Halisi is Swahili for <span class="ul">genuine.<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 11C58 3 118 5 170 8s92 5 126-2M40 15c70-5 150-5 214-3"/></svg></span></h2><p>That is the whole idea. We are a small team, and Halisi is made by Vora. Our checks help you decide. They are not legal advice or a guarantee, so have your own advocate read any lease before you sign.</p><p><a class="btn" href="#list">Ask to be listed</a> <a class="btn q" href="#find">Find a space</a></p></div></div></div>`;
+ <div class="who"><div class="sh sun" data-sheet="sun"></div><div><h2>Halisi is Swahili for <span class="ul">genuine.<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 11C58 3 118 5 170 8s92 5 126-2M40 15c70-5 150-5 214-3"/></svg></span></h2><p>That is the whole idea. We are a small team, and Halisi is made by Vora. Our checks help you decide. They are not legal advice or a guarantee, so have your own advocate read any lease before you sign.</p><p><a class="btn" href="/list">Ask to be listed</a> <a class="btn q" href="/spaces">Find a space</a></p></div></div></div>`;
   pencil($('.table .plan', v), $('#pencil'));
   sketches(v);
 }

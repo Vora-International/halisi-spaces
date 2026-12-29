@@ -135,7 +135,7 @@ export async function signOut() {
   } catch {}
   keep(null);
 }
-const COLS =
+export const COLS =
   'id,type,area,size,rent,service,was,power,bays,parking,ceiling,free,allowed_use,tenure,about,photos,docs_on,search_on,visit_on,status,step,closed,backup,water,internet,security,trucks,floor_load,lease,deposit,rise,vat';
 export const liveRows = () =>
   send(`/rest/v1/spaces?select=${COLS}&status=eq.live&order=visit_on.desc,id.desc`, { open: true });

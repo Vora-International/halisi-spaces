@@ -35,8 +35,14 @@ export const shape = (r) => ({
   views: 0,
 });
 // true when something is different from what this browser already had
-export const real = () =>
-  liveRows().then(
+const inPage = () => {
+  const el = document.getElementById('rows');
+  return el ? Promise.resolve(JSON.parse(el.textContent)) : liveRows();
+};
+// the ones in the page may be some hours old, so ask again behind them
+export const older = () => !!document.getElementById('rows');
+export const real = (again) =>
+  (again ? liveRows() : inPage()).then(
     (l) => (Array.isArray(l) ? setReal(l.map(shape)) : false),
     () => false,
   );

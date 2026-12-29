@@ -20,7 +20,7 @@ export const pic = (k, sizes = '100vw', eager) =>
       ? `<img src="${esc(k)}" alt="Photo from the site visit">`
       : k.startsWith('/')
         ? `<img src="${esc(k)}" srcset="${esc(small(k))} 720w, ${esc(k)} 1600w" sizes="${sizes}" alt="Photo of the space" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
-        : `<img src="img/${esc(k)}.webp" srcset="img/${esc(k)}-m.webp 720w, img/${esc(k)}.webp 1300w" sizes="${sizes}" alt="${ALT[k] || ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+        : `<img src="/img/${esc(k)}.webp" srcset="/img/${esc(k)}-m.webp 720w, /img/${esc(k)}.webp 1300w" sizes="${sizes}" alt="${ALT[k] || ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 export const none = `<div style="display:grid;place-items:center;height:100%;padding:20px;text-align:center" class="mute">Photos come after<br>our site visit</div>`;
 export const title = (p) => `${p.type}, ${p.area}`;
 export const freeText = (p) =>
@@ -39,7 +39,7 @@ export const facts = (p) =>
     .filter(Boolean)
     .join(' · ');
 export const card = (p, sizes = '(max-width:620px) 100vw,(max-width:980px) 50vw,33vw') =>
-  `<article class="card"><div class="ph">${p.photos[0] ? pic(p.photos[0], sizes) : none}${chip(p)}</div><h3><a href="#space-${p.id}">${esc(title(p))}</a></h3><p class="mute">${esc(facts(p))}</p><div class="row"><span>${ksh(all(p))} <span class="mute" style="font-weight:400">a month, all in</span></span><span class="mute" style="font-weight:400;white-space:nowrap">${freeText(p)}</span></div>${p.was > p.rent ? `<p class="mute">Was ${ksh(p.was + p.service)}</p>` : ''}<div class="acts"><button class="link" data-save="${p.id}" aria-pressed="${isSaved(p.id)}">${isSaved(p.id) ? 'Saved' : 'Save'}</button></div></article>`;
+  `<article class="card"><div class="ph">${p.photos[0] ? pic(p.photos[0], sizes) : none}${chip(p)}</div><h3><a href="/${p.id}">${esc(title(p))}</a></h3><p class="mute">${esc(facts(p))}</p><div class="row"><span>${ksh(all(p))} <span class="mute" style="font-weight:400">a month, all in</span></span><span class="mute" style="font-weight:400;white-space:nowrap">${freeText(p)}</span></div>${p.was > p.rent ? `<p class="mute">Was ${ksh(p.was + p.service)}</p>` : ''}<div class="acts"><button class="link" data-save="${p.id}" aria-pressed="${isSaved(p.id)}">${isSaved(p.id) ? 'Saved' : 'Save'}</button></div></article>`;
 export const stampOf = (d, size) => {
   const x = parse(d);
   return stamp(x.getDate(), x.toLocaleDateString('en-GB', { month: 'short' }), x.getFullYear(), size);

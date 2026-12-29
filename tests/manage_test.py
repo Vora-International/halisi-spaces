@@ -13,7 +13,7 @@ with sync_playwright() as p:
         g.on('console',lambda m:ERR.append(m.text) if m.type=='error' and 'status of 4' not in m.text and 'ERR_' not in m.text else None); return c,g
     c,g=ctx(390,844,has_touch=True); api=lambda x:g.request.get(F+'/test/'+x).json(); api('reset')
     T=lambda s:g.locator(s).first.inner_text(); bad=lambda:T('.bad') if g.is_visible('.bad') else ''
-    v,h=ctx(390,844); h.goto(U+'#find'); h.wait_for_selector('#res .card'); ok('no real spaces: the samples show, and say so','Samples for now' in h.inner_text('#kind') and h.locator('.card').count()==6)
+    v,h=ctx(390,844); h.goto(U+'spaces'); h.wait_for_selector('#res .card'); ok('no real spaces: the samples show, and say so','Samples for now' in h.inner_text('#kind') and h.locator('.card').count()==6)
     g.goto(U+'manage'); g.wait_for_selector('#lg'); ok('manage asks to sign in',g.locator('#add').count()==0)
     g.click('.btn'); ok('empty sign-in is stopped','email' in bad(),bad())
     g.fill('#l-e','team@halisi.test'); g.fill('#l-p','wrong'); g.click('.btn'); g.wait_for_timeout(500); ok('wrong password is stopped',bad()=='That name and password do not match.',bad())
@@ -33,10 +33,10 @@ with sync_playwright() as p:
     g.fill('#f-visit',D(-3)); g.click(live); ok('a check in the future is stopped','future' in bad(),bad())
     g.fill('#f-visit',D(1)); g.check('.pick [value=Godown]'); g.fill('#f-bays','2'); g.fill('#f-about','Near the <b>port</b> road'); g.locator('#f-about').scroll_into_view_if_needed(); g.screenshot(path='/tmp/shots/manage-form.png',full_page=True)
     g.click('[data-to=draft]'); g.wait_for_selector('#add'); s=api('state'); ok('saved unfinished',s['rows'][0]['status']=='draft' and s['rows'][0]['size']==2500 and len(s['photos'])==4,s['rows'][0]['id'])
-    h.goto('about:blank'); h.goto(U+'#find'); h.wait_for_selector('#res .card'); ok('a visitor does not see it yet','Samples' in h.inner_text('#kind') and h.locator('.card').count()==6)
+    h.goto('about:blank'); h.goto(U+'spaces'); h.wait_for_selector('#res .card'); ok('a visitor does not see it yet','Samples' in h.inner_text('#kind') and h.locator('.card').count()==6)
     g.click('[data-id]'); g.wait_for_selector('#ef'); ok('everything typed is still there',g.input_value('#f-area')=='Kisumu' and g.input_value('#f-rent')=='150,000' and g.input_value('#f-op')=='0712345678' and g.input_value('#f-note')=='gate code 4411' and g.is_checked('[value=Godown]') and g.locator('.shot1').count()==2)
     g.click(live); g.wait_for_selector('#add'); ok('put on the site','On the site' in T('#mg')); g.screenshot(path='/tmp/shots/manage-list.png')
-    h.goto('about:blank'); h.goto(U+'#find'); h.wait_for_selector('#res .card'); h.wait_for_timeout(500)
+    h.goto('about:blank'); h.goto(U+'spaces'); h.wait_for_selector('#res .card'); h.wait_for_timeout(500)
     ok('a visitor sees the real one, and no samples',h.locator('.card').count()==1 and 'Godown, Kisumu' in h.inner_text('.card') and 'Sample' not in h.inner_text('#view'),h.inner_text('#cnt'))
     ok('its photo loads',h.evaluate("(async()=>{const i=document.querySelector('.card img');i.loading='eager';await i.decode();return i.naturalWidth})()")>0)
     r=h.request.get(U+'db/rest/v1/spaces?select=*',headers={'apikey':'x'}).text(); ok('owner name, phone and note never leave','Real Owner' not in r and '0712345678' not in r and 'gate code' not in r)
@@ -48,11 +48,11 @@ with sync_playwright() as p:
     g.click('[data-id]'); g.wait_for_selector('#ef'); g.fill('#f-rent','120000'); api('expire'); g.click(live); g.wait_for_timeout(700); ok('signed out while editing: nothing typed is lost','signed out' in bad() and g.input_value('#f-rent')=='120000',bad())
     q=c.new_page(); q.goto(U+'manage'); q.wait_for_selector('#lg'); q.fill('#l-e','team@halisi.test'); q.fill('#l-p','right-one'); q.click('.btn'); q.wait_for_selector('#add'); q.close()
     g.click(live); g.wait_for_timeout(900); ok('sign in again in another tab, and Save works',g.locator('#add').count()==1 and api('state')['rows'][0]['rent']==120000,bad() if g.locator('.bad').count() else '')
-    h.goto('about:blank'); h.goto(U+'#find'); h.wait_for_timeout(1200); ok('the rent cut shows','Was KSh 150,000' in h.inner_text('.card'))
+    h.goto('about:blank'); h.goto(U+'spaces'); h.wait_for_timeout(1200); ok('the rent cut shows','Was KSh 150,000' in h.inner_text('.card'))
     g.click('[data-id]'); g.wait_for_selector('#ef'); g.click('[data-off="1"]'); g.set_input_files('#f-ph',[P+'office-a.webp']); g.wait_for_selector('.shot1:nth-child(2)'); g.click(live); g.wait_for_selector('#add'); s=api('state'); ok('a removed photo is really deleted',len(s['photos'])==4 and len(s['rows'][0]['photos'])==2)
     c.set_offline(True); g.click('[data-id]'); g.wait_for_selector('#ef'); g.fill('#f-about','x'); g.click(live); g.wait_for_timeout(500); ok('no internet is said plainly','No connection' in bad(),bad()); c.set_offline(False)
     g.click('[data-to=let]'); g.wait_for_selector('#add'); ok('marked as let',api('state')['rows'][0]['status']=='let')
-    h.goto('about:blank'); h.goto(U+'#find'); h.wait_for_timeout(1200); ok('a let space leaves the site',"Kisumu" not in h.inner_text('#res'))
+    h.goto('about:blank'); h.goto(U+'spaces'); h.wait_for_timeout(1200); ok('a let space leaves the site',"Kisumu" not in h.inner_text('#res'))
     for w,hh in ((320,568),(768,1024),(1440,900)):
         g.set_viewport_size({'width':w,'height':hh}); 
         for scr in ('list','form'):

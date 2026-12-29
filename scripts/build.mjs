@@ -20,24 +20,43 @@ const css = (
 ).code;
 const style = `site-${createHash('sha256').update(css).digest('hex').slice(0, 8)}.css`;
 writeFileSync(out + style, css);
-const { metafile } = await build({
-  entryPoints: [pub + 'js/app.js'],
-  outdir: out,
-  bundle: true,
-  splitting: true,
-  format: 'esm',
-  minify: true,
-  target,
-  charset: 'utf8',
-  entryNames: '[name]-[hash]',
-  chunkNames: '[name]-[hash]',
-  metafile: true,
-  logLevel: 'warning',
-});
-const files = Object.entries(metafile.outputs),
-  name = (p) => p.split('/').pop(),
-  [app, info] = files.find(([, o]) => o.entryPoint?.endsWith('js/app.js')),
-  first = info.imports.filter((i) => i.kind === 'import-statement').map((i) => name(i.path));
+// the site is one group of files, and the pages with a sign-in are another
+const bundle = (names) =>
+  build({
+    entryPoints: names.map((n) => `${pub}js/${n}.js`),
+    outdir: out,
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    minify: true,
+    target,
+    charset: 'utf8',
+    entryNames: '[name]-[hash]',
+    chunkNames: '[name]-[hash]',
+    metafile: true,
+    logLevel: 'warning',
+  });
+const PORTALS = ['owner', 'admin', 'team', 'manage', 'login'],
+  made = [await bundle(['app']), await bundle(PORTALS)].flatMap((r) => Object.entries(r.metafile.outputs)),
+  name = (p) => p.split('/').pop();
+// the file for a page, and the ones it needs at once
+const needs = (n) => {
+  const [file, info] = made.find(([, o]) => o.entryPoint?.endsWith(`js/${n}.js`)),
+    all = new Set([name(file)]),
+    add = (o) =>
+      o.imports
+        .filter((i) => i.kind === 'import-statement' && !all.has(name(i.path)))
+        .forEach((i) => {
+          all.add(name(i.path));
+          add(made.find(([f]) => name(f) === name(i.path))[1]);
+        });
+  add(info);
+  return [...all];
+};
+const early = (n) =>
+  needs(n)
+    .map((f) => `<link rel="modulepreload" href="/a/${f}">`)
+    .join('');
 const swap = (file, pairs) => {
   let s = readFileSync(pub + file, 'utf8');
   for (const [a, b] of pairs) {
@@ -49,10 +68,21 @@ const swap = (file, pairs) => {
 swap('index.html', [
   [
     /<!--built-->.*?<!--\/built-->/s,
-    `<!--built--><link rel="stylesheet" href="a/${style}">${[name(app), ...first].map((n) => `<link rel="modulepreload" href="a/${n}">`).join('')}<!--/built-->`,
+    `<!--built--><link rel="stylesheet" href="/a/${style}">${early('app')}<!--/built-->`,
   ],
-  [/<script type="module" src="[^"]*"><\/script>/, `<script type="module" src="a/${name(app)}"></script>`],
+  [
+    /<script type="module" src="[^"]*"><\/script>/,
+    `<script type="module" src="/a/${needs('app')[0]}"></script>`,
+  ],
 ]);
+for (const p of PORTALS)
+  swap(p + '.html', [
+    [/<!--built-->.*?<!--\/built-->/s, `<!--built-->${early(p)}<!--/built-->`],
+    [
+      /<script type="module" src="[^"]*"><\/script>/,
+      `<script type="module" src="/a/${needs(p)[0]}"></script>`,
+    ],
+  ]);
 const all = readdirSync(out).sort();
 swap('sw.js', [
   [/const BUILT=\[[^\]]*\];/, `const BUILT=[${all.map((n) => `'a/${n}'`).join(',')}];`],

@@ -45,6 +45,7 @@ import {
   spark,
   sum,
   thumb,
+  to,
   track,
   what,
   when,
@@ -164,7 +165,7 @@ const V = {
       w = perDay(7, ids());
     return `<div class="ohd"><h1>Good ${part()}${state().me.name ? ', ' + esc(state().me.name.split(' ')[0]) : ''}.</h1><button class="round q" data-me="1" aria-label="Your details">${state().me.name ? `<b>${esc(state().me.name.trim()[0].toUpperCase())}</b>` : I('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500')}</button></div>${
       p
-        ? `<a class="hero" href="#numbers">${p.photos[0] ? pic(p.photos[0], '(max-width:820px) 100vw,1000px', true) : ''}<span class="over"><span><i>${fresh(p) ? 'Live now' : 'Being checked'}</i><b>${esc(title(p))}</b></span><span class="wk"><em>${sum(w)}</em>opened this week${spark(w)}</span></span></a>`
+        ? `<a class="hero" href="${to('numbers')}">${p.photos[0] ? pic(p.photos[0], '(max-width:820px) 100vw,1000px', true) : ''}<span class="over"><span><i>${fresh(p) ? 'Live now' : 'Being checked'}</i><b>${esc(title(p))}</b></span><span class="wk"><em>${sum(w)}</em>opened this week${spark(w)}</span></span></a>`
         : nothing('No spaces yet. Add your first one.')
     }<div class="tgrid"><section><h2>${j.length ? 'Next for you' : 'Nothing waits for you today'}${j.length ? `<small>${j.length}</small>` : ''}</h2>${j.length ? `<div class="card-l">${j.join('')}</div>` : nothing('New offers, papers and visits show here first.')}</section><section><h2>Coming up</h2><div class="card-l soon">${
       asks()
@@ -173,13 +174,13 @@ const V = {
         .slice(0, 3)
         .map((r) => row('view', r.id, leaf(r), `${clock(hourOf(r))}, ${esc(r.name)}`, what(r.prop)))
         .join('') || '<p class="none">No confirmed visits yet.</p>'
-    }<a class="row more" href="#viewings"><span class="tx"><b>Open the calendar</b></span>${I(A.go)}</a></div></section></div>`;
+    }<a class="row more" href="${to('viewings')}"><span class="tx"><b>Open the calendar</b></span>${I(A.go)}</a></div></section></div>`;
   },
   spaces() {
-    return `<div class="ohd"><h1>Spaces</h1><a class="round" href="/#list" aria-label="Add a space">${I(A.plus)}</a></div>${places(mine())}<div class="sps">${mine()
+    return `<div class="ohd"><h1>Spaces</h1><a class="round" href="/list" aria-label="Add a space">${I(A.plus)}</a></div>${places(mine())}<div class="sps">${mine()
       .map((p) => {
         const o = offerOf(p.id);
-        return `<article class="sp" id="sp-${p.id}"><a class="im" ${fresh(p) ? `href="/#space-${p.id}" aria-label="See ${esc(title(p))} as a tenant does"` : ''}>${p.photos[0] ? pic(p.photos[0], '(max-width:820px) 92vw,520px') : `<span class="nop">${none}</span>`}<i class="${p.stage}">${fresh(p) ? 'Live' : p.off ? 'Off the site' : p.stage === 'failed' ? 'Did not pass' : 'Being checked'}</i></a><div class="in"><h2>${esc(title(p))}</h2><p>${p.size.toLocaleString('en-KE')} sq ft, ${ksh(p.rent)} a month</p>${p.stage === 'live' ? `<p class="why">${esc(freeText(p))}</p>` : ''}${
+        return `<article class="sp" id="sp-${p.id}"><a class="im" ${fresh(p) ? `href="/${p.id}" aria-label="See ${esc(title(p))} as a tenant does"` : ''}>${p.photos[0] ? pic(p.photos[0], '(max-width:820px) 92vw,520px') : `<span class="nop">${none}</span>`}<i class="${p.stage}">${fresh(p) ? 'Live' : p.off ? 'Off the site' : p.stage === 'failed' ? 'Did not pass' : 'Being checked'}</i></a><div class="in"><h2>${esc(title(p))}</h2><p>${p.size.toLocaleString('en-KE')} sq ft, ${ksh(p.rent)} a month</p>${p.stage === 'live' ? `<p class="why">${esc(freeText(p))}</p>` : ''}${
           p.stage === 'failed'
             ? `<p class="why">${esc(p.note || '')}</p><button class="btn s" data-again="${p.id}">Send again</button>`
             : track(p)

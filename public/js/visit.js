@@ -3,7 +3,8 @@ import { change, prop, fresh, iso, happened, isLive } from './store.js';
 import { settled } from './live.js';
 import { $, $$, esc, toast } from './ui.js';
 import { pic, title } from './card.js';
-import { I, staffName } from './portal.js';
+import { I, staffName, to } from './portal.js';
+import { go } from './where.js';
 const num = (s) => Number(String(s).replace(/[^\d.]/g, '')) || 0;
 const MUST = [
   'Met the owner or caretaker',
@@ -35,11 +36,11 @@ const shrink = (f) =>
 export function visit(v, id) {
   const p = prop(id);
   if (!p || !(p.stage === 'visit' || (p.stage === 'live' && !fresh(p)))) {
-    v.innerHTML = `<h1>No visit due here</h1><p>This space is not waiting for a site visit.</p><p style="margin-top:20px"><a class="btn" href="#today">Back to today</a></p>`;
+    v.innerHTML = `<h1>No visit due here</h1><p>This space is not waiting for a site visit.</p><p style="margin-top:20px"><a class="btn" href="${to('')}">Back to today</a></p>`;
     return;
   }
   let ph = [...p.photos];
-  v.innerHTML = `<div class="vt"><a class="round q" href="#today" aria-label="Back to today">${I('M15 5l-7 7 7 7')}</a><div><h1>${esc(title(p))}</h1><p>${p.id}. ${p.size.toLocaleString('en-KE')} sq ft, says the owner</p></div></div><form id="vf" novalidate><h2 id="mc"></h2><div class="card-l">${MUST.map((m, i) => `<label class="tickrow" for="m${i}"><input type="checkbox" id="m${i}"><span>${m}</span><i>${I('m5 12.500 4.500 4.500L19 7.500')}</i></label>`).join('')}</div>
+  v.innerHTML = `<div class="vt"><a class="round q" href="${to('')}" aria-label="Back to today">${I('M15 5l-7 7 7 7')}</a><div><h1>${esc(title(p))}</h1><p>${p.id}. ${p.size.toLocaleString('en-KE')} sq ft, says the owner</p></div></div><form id="vf" novalidate><h2 id="mc"></h2><div class="card-l">${MUST.map((m, i) => `<label class="tickrow" for="m${i}"><input type="checkbox" id="m${i}"><span>${m}</span><i>${I('m5 12.500 4.500 4.500L19 7.500')}</i></label>`).join('')}</div>
  <h2>Details</h2><div class="meas">${[
    ['m-size', 'Size', 'sq ft', p.size, 'numeric'],
    ['m-ceil', 'Ceiling', 'm', p.ceiling, 'decimal'],
@@ -144,7 +145,7 @@ export function visit(v, id) {
       await settled();
       if (prop(p.id)?.stage !== 'live') return; // it was refused, and the reason is on screen
     }
-    toast('Stamped. It is live now.', ['Open it', '/#space-' + p.id]);
-    location.hash = '#today';
+    toast('Stamped. It is live now.', ['Open it', '/' + p.id]);
+    go(to(''));
   };
 }

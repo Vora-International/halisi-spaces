@@ -1,0 +1,1 @@
+import{H as r,L as l,c as o,f as t,n}from"./chunk-M47GURE5.js";var s={owner:"/owner",admin:"/admin",team:"/team"},a=null,e="";if(o()){r('<p class="lead" role="status">Opening</p>');try{a=await t()}catch(i){e=i.status===401?"Please sign in again.":i.message}!a?.role&&!e&&await n()}a?.role||(a=await l("login",e));location.replace(s[a.role]);

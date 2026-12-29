@@ -211,7 +211,7 @@ export function motion(home) {
       [x, y] = spot(AREAS[p.area]);
     land.style.transform = `translate(${-x}%,${-y}%)`;
     $$('button', land).forEach((b, n) => b.setAttribute('aria-pressed', n === here));
-    pick.href = '#space-' + p.id;
+    pick.href = '/' + p.id;
     pick.innerHTML = `${pic(p.photos[0], '200px')}<span><b>${esc(title(p))}</b>${p.size.toLocaleString('en-KE')} sq ft<i>${ksh(all(p))}</i></span>`;
   };
   const town = () => {

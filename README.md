@@ -58,6 +58,10 @@ python3 tests/manage_test.py http://localhost:3022/
 | `public/css/phone.css` | The live screens inside the two phones |
 | `public/css/` | `base` (shared), `spaces` (pages), `home` |
 | `tests/customer_test.py` | The customer test |
+| `tests/attack_test.py` | Spam, code in the address, closed doors, and very slow internet |
+| `scripts/draw.py` | Opens every page once and keeps what it looks like, so pages arrive already drawn (needs Playwright; part of `npm run pages`) |
+| `scripts/lost.py` | Draws the 404 and the “not now” sign |
+| `api/list.js`, `api/space.js` | Write the spaces of this minute into the page before it is sent |
 
 ## Before real customers
 

@@ -6,6 +6,12 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "trailingSlash": false,
+  "regions": ["fra1"],
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "{pages,public/js,public/index.html}/**"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -86,8 +92,24 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/:name(spaces|offices|godowns|shops)",
+      "destination": "/api/list?name=:name"
+    },
+    {
       "source": "/:id(HS-\\d{4,})",
       "destination": "/api/space?id=:id"
+    },
+    {
+      "source": "/owner/:tab",
+      "destination": "/owner"
+    },
+    {
+      "source": "/admin/:tab",
+      "destination": "/admin"
+    },
+    {
+      "source": "/team/:tab",
+      "destination": "/team"
     },
     {
       "source": "/db/:path*",

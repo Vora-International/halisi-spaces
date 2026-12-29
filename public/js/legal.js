@@ -12,7 +12,7 @@ const DATE = '29 December 2026',
     ['cookies', 'Cookies'],
   ];
 const page = (v, id, title, lead, parts) => {
-  v.innerHTML = `<article class="law"><nav aria-label="Legal pages">${ALL.map(([k, n]) => `<a href="#${k}" ${k === id ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav><h1>${title}</h1><p class="big">${lead}</p>${parts.map(([h, t]) => `<section><h2>${h}</h2><div>${t}</div></section>`).join('')}<p class="mute">Last changed ${DATE}.</p></article>`;
+  v.innerHTML = `<article class="law"><nav aria-label="Legal pages">${ALL.map(([k, n]) => `<a href="/${k}" ${k === id ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav><h1>${title}</h1><p class="big">${lead}</p>${parts.map(([h, t]) => `<section><h2>${h}</h2><div>${t}</div></section>`).join('')}<p class="mute">Last changed ${DATE}.</p></article>`;
 };
 const p = (...t) => t.map((x) => `<p>${x}</p>`).join(''),
   ul = (...t) => `<ul>${t.map((x) => `<li>${x}</li>`).join('')}</ul>`;

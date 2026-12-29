@@ -384,7 +384,7 @@ export async function enter(name) {
     if (e.target.closest('[data-newpass]')) newPass();
   });
   document.addEventListener('visibilitychange', () => refresh());
-  addEventListener('hashchange', () => refresh());
+  for (const e of ['moved', 'popstate', 'hashchange']) addEventListener(e, () => refresh());
   setInterval(refresh, 45000);
 }
 export const onRefresh = (f) => (redraw = f);

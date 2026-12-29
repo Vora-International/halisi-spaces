@@ -1,8 +1,19 @@
 // The list of pages for Google: the fixed ones, and every space that is live right now.
 import { SITE } from '../scripts/site.mjs';
-import { DB } from './space.js';
-const KEY = 'sb_publishable_YdhMMANBTeatWe7CmabhIQ_NotMb5zR',
-  FIXED = ['', 'offices', 'godowns', 'shops', 'guide', 'about', 'privacy', 'terms', 'cookies'];
+import { DB, KEY } from './_rows.js';
+const FIXED = [
+  '',
+  'spaces',
+  'offices',
+  'godowns',
+  'shops',
+  'guide',
+  'about',
+  'list',
+  'privacy',
+  'terms',
+  'cookies',
+];
 export async function sitemap(db = DB) {
   let live = [];
   try {

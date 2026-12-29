@@ -228,7 +228,7 @@ const OPEN = {
         visit: () =>
           `${P.pickStaff(p.staff)}<div class="acts">${act('give', p.staff ? 'Save' : 'Send them')}</div>${fail}`,
         live: () =>
-          `${p.checks.visit ? `<p class="lead">Seen ${nice(p.checks.visit)}. Next visit in ${90 - daysSince(p.checks.visit)} days.</p>` : ''}<div class="acts"><a class="btn" href="/#space-${p.id}">See it as a tenant does</a>${act('offer', 'Pass on an offer', 1)}</div>`,
+          `${p.checks.visit ? `<p class="lead">Seen ${nice(p.checks.visit)}. Next visit in ${90 - daysSince(p.checks.visit)} days.</p>` : ''}<div class="acts"><a class="btn" href="/${p.id}">See it as a tenant does</a>${act('offer', 'Pass on an offer', 1)}</div>`,
         failed: () =>
           `<p class="lead">${esc(p.note || '')}</p><p>The owner can fix it and send it again.</p>`,
       }[k];

@@ -8,7 +8,7 @@ SIZES = [('small phone', 320, 568), ('phone', 360, 640), ('phone', 360, 740), ('
          ('phone sideways', 844, 390), ('small tablet', 600, 960), ('tablet', 768, 1024), ('tablet', 820, 1180), ('tablet sideways', 1024, 768),
          ('tablet sideways', 1180, 820), ('laptop', 1366, 768), ('desktop', 1920, 1080), ('wide screen', 2560, 1440),
          ('phone showing the computer version', 980, 1850), ('big phone, computer version', 1100, 2000)]
-PAGES = ['home', 'find', 'find*map', 'space-HS-0142', 'space-HS-0131', 'saved', 'saved*5', 'shortlist', 'list', 'about', 'owner/today', 'owner/spaces', 'owner/viewings', 'owner/papers', 'owner/papers+sign', 'owner/numbers', 'admin/now', 'admin/checks', 'admin/viewings', 'admin/papers', 'admin/numbers', 'admin/people', 'team/today', 'team/checks', 'team/viewings', 'team/visit-HS-0159', 'privacy', 'terms', 'cookies', 'nope', 'owner!', 'login!', 'guide!', 'offices!', 'owner!join-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']
+PAGES = ['home', 'find', 'find*map', 'space-HS-0142', 'space-HS-0131', 'saved', 'saved*5', 'shortlist', 'list', 'about', 'owner/today', 'owner/spaces', 'owner/viewings', 'owner/papers', 'owner/papers+sign', 'owner/numbers', 'admin/now', 'admin/checks', 'admin/viewings', 'admin/papers', 'admin/numbers', 'admin/people', 'team/today', 'team/checks', 'team/viewings', 'team/visit-HS-0159', 'privacy', 'terms', 'cookies', 'nope', 'space-HS-9999', 'owner!', 'login!', 'guide!', 'offices!', 'owner!join-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']
 LOOK = r"""()=>{const o=[],W=innerWidth,vis=e=>{if(e.closest('#slide')||e.matches('#ph1 *'))return false;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.height&&s.visibility!=='hidden'&&!e.closest('[hidden],.sh,.track,.face,.sb,#ohead nav a:not([aria-current]),#menu:not(.open),#drop:not(.on),#toast,.vh,.skip,svg')},n=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&e.className.split?'.'+e.className.split(' ')[0]:'')+' "'+(e.innerText||'').trim().slice(0,24).replace(/\\n/g,' ')+'"';
 if(document.documentElement.scrollWidth>W)o.push('PAGE wider by '+(document.documentElement.scrollWidth-W));
 for(const e of document.querySelectorAll('body *')){if(!vis(e))continue;const s=getComputedStyle(e),r=e.getBoundingClientRect();
@@ -38,12 +38,12 @@ with sync_playwright() as p:
         for q in PAGES:
             page, _, tab = q.partition('*')
             if page == 'saved':
-                g.goto('about:blank'); g.goto(U + '#find'); g.wait_for_timeout(250)
+                g.goto('about:blank'); g.goto(U + 'spaces'); g.wait_for_timeout(250)
                 while g.locator('#res [data-save][aria-pressed=false]').count() > (1 if tab else 3):
                     g.locator('#res [data-save][aria-pressed=false]').first.evaluate('e => e.click()')
             who, slash, portal = page.partition('/')
             portal, _, sign = portal.partition('+')
-            g.goto('about:blank'); g.goto(U + (f'{who}?sample#{portal}' if slash else page.replace('!', '#') if '!' in page else '#' + page)); g.wait_for_timeout(300)
+            g.goto('about:blank'); g.goto(U + (f'{who}/{portal}?sample' if slash else page.replace('!', '#').rstrip('#') if '!' in page else {'home': '', 'find': 'spaces'}.get(page, page.removeprefix('space-')))); g.wait_for_timeout(300)
             if sign:
                 g.locator('.pg:not(.done)').first.click(); g.wait_for_timeout(300)
             if tab == 'map':

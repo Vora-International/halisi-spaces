@@ -46,8 +46,8 @@ for w,h in ((1440,900),(500,860)):
     q('#seek [data-ask=area]').click(); time.sleep(.5); q('#q-in').send_keys('kisumo'); time.sleep(.3); shot(f'area-{w}')
     q('#q-in').send_keys(Keys.ENTER); time.sleep(1.2); ok('results: did you mean, and what we have','No godown in Kisumu' in q('#cnt').text and 'Did you mean' in q('#tell').text and 'But we have these' in q('#tell').text,q('#cnt').text); shot(f'find-{w}')
     for h in ('find','space-HS-0142','saved','shortlist','list','about','privacy','terms','cookies'):
-        d.get('about:blank'); go('#'+h,1.3); e=js('return __e'); s=js("return [document.querySelector('#view').innerText.length,document.documentElement.scrollWidth-innerWidth,[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.getAttribute('src')).map(i=>i.src)]")
-        ok(f'#{h}',s[0]>60 and s[1]<=1 and not s[2] and not e,'' if s[0]>60 and s[1]<=1 and not s[2] and not e else [s,e]); 
+        d.get('about:blank'); go({'find':'spaces'}.get(h,h.removeprefix('space-')),1.3); e=js('return __e'); s=js("return [document.querySelector('#view').innerText.length,document.documentElement.scrollWidth-innerWidth,[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.getAttribute('src')).map(i=>i.src)]")
+        ok('/'+h,s[0]>60 and s[1]<=1 and not s[2] and not e,'' if s[0]>60 and s[1]<=1 and not s[2] and not e else [s,e]); 
         if h in('list','cookies','space-HS-0142'): shot(h+f'-{w}')
     for h in ('owner','team','admin'):
         go(h+'?sample',2); ok('/'+h,js('return document.body.innerText.length')>150 and not js('return __e') and js('return document.documentElement.scrollWidth<=innerWidth+1'),js('return __e')or'')

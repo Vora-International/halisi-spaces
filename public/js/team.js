@@ -27,7 +27,7 @@ const route = () => {
   // places we have no point for on the map come last
   const hop = (at, x) => (AREAS[x.p.area] ? km(at, AREAS[x.p.area]) : 999);
   const left = [
-      ...checks().map((p) => ({ id: p.id, p, go: `#visit-${p.id}`, t: 'Check the space', s: p.note })),
+      ...checks().map((p) => ({ id: p.id, p, go: P.to(`visit-${p.id}`), t: 'Check the space', s: p.note })),
       ...hosts().map((r) => ({ id: r.id, p: prop(r.prop), r, t: `Show it to ${r.name}`, s: r.day })),
     ].filter((x) => x.p),
     out = [];
@@ -68,7 +68,7 @@ const V = {
   },
   checks() {
     const l = checks();
-    return `<h1>To check</h1>${l.length ? `<div class="card-l">${l.map((p) => `<a class="row" href="#visit-${p.id}">${thumb(p)}<span class="tx"><b>${esc(title(p))}</b><span>${esc(p.note || p.size.toLocaleString('en-KE') + ' sq ft')}</span></span>${I(A.go)}</a>`).join('')}</div>` : nothing('No spaces to check.')}<h2>Before you leave</h2><ol class="how lead-l"><li>Call the owner or caretaker.</li><li>Check that it is what the owner told us.</li><li>Go in daylight, for the photos.</li></ol>`;
+    return `<h1>To check</h1>${l.length ? `<div class="card-l">${l.map((p) => `<a class="row" href="${P.to(`visit-${p.id}`)}">${thumb(p)}<span class="tx"><b>${esc(title(p))}</b><span>${esc(p.note || p.size.toLocaleString('en-KE') + ' sq ft')}</span></span>${I(A.go)}</a>`).join('')}</div>` : nothing('No spaces to check.')}<h2>Before you leave</h2><ol class="how lead-l"><li>Call the owner or caretaker.</li><li>Check that it is what the owner told us.</li><li>Go in daylight, for the photos.</li></ol>`;
   },
   viewings() {
     const one = (r) =>

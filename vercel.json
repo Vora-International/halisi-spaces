@@ -56,6 +56,30 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "halisi-spaces.vercel.app"
+        }
+      ],
+      "destination": "https://halisi.vorainternational.com/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "halisispaces.vorainternational.com"
+        }
+      ],
+      "destination": "https://halisi.vorainternational.com/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",

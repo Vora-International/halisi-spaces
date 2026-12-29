@@ -16,7 +16,7 @@ const DESK = {
       ['template', 85, 62, 20, 7],
     ],
   },
-  word: { ms: 2600, pen: 17, rest: [80, 90], lie: [] },
+  word: { ms: 2600, pen: 14, rest: [67.4, 17.5], lie: [] },
   hero: { ms: 1750, pen: 17, rest: [62.6, 13.6], lie: [] },
   sun: { ms: 2400, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
 };
@@ -86,6 +86,25 @@ function ink(el, list, ms) {
     requestAnimationFrame(step);
   });
 }
+// draws the name, lets it rest, rubs it out and draws it again, but only while it is on the screen
+async function again(el) {
+  const rest = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+    list = $$('.d', el);
+  let here = true;
+  const eye = new IntersectionObserver(([e]) => (here = e.isIntersecting));
+  eye.observe(el);
+  el.classList.add('loop');
+  while (el.isConnected) {
+    await ink(el, list, 5200);
+    do await rest(5000);
+    while (!here || document.hidden);
+    el.classList.add('rub');
+    await rest(750);
+    list.forEach((d) => (d.style.strokeDashoffset = 1));
+    el.classList.remove('rub');
+  }
+  eye.disconnect();
+}
 const seen =
   'IntersectionObserver' in window &&
   new IntersectionObserver(
@@ -95,6 +114,8 @@ const seen =
         const el = e.target;
         seen.unobserve(el);
         el.classList.add('go');
+        if (el.dataset.sheet === 'word' && matchMedia('(min-width: 1024px) and (hover: hover)').matches)
+          return again(el);
         ink(el, $$('.d', el), DESK[el.dataset.sheet].ms);
       }),
     { rootMargin: '0px 0px -8% 0px' },

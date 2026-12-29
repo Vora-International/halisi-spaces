@@ -1,7 +1,8 @@
-// Ask to be listed: four short steps. The floor plan is drawn to the size you give, and the card fills in as you type.
+// Ask to be listed: four short steps. The building is drawn to the size you give, and the card fills in as you type.
 import { AREAS, change, happened, iso, ksh, prop } from './store.js';
 import { $, $$, esc, wa, phoneOk, draft, toast } from './ui.js';
 import { pic } from './card.js';
+import { built, kind } from './built.js';
 const num = (s) => Number(String(s).replace(/[^\d.]/g, '')) || 0;
 const STOCK = { Office: 'office-c', Godown: 'godown-a', Shop: 'shop' };
 // the slider moves in even steps from 100 to 50,000 sq ft
@@ -14,52 +15,6 @@ const toSize = (v) => {
         : Math.round(n / 500) * 500;
   },
   toPos = (n) => Math.max(0, Math.min(100, (Math.log(Math.max(100, n) / 100) / Math.log(500)) * 100));
-// a floor of this size, with things in it at their real scale
-export function floor(size, type) {
-  const m2 = size * 0.0929,
-    w = Math.sqrt(m2 * 1.5),
-    d = m2 / w,
-    k = 300 / w, // one metre on the paper
-    H = 300 / 1.5,
-    r = (x, y, a, b) => `M${x} ${y}h${a}v${b}h${-a}z`;
-  let f = '';
-  const fill = (gx, gy, x0, y0, x1, y1, cell, draw, max = 60) => {
-    const nx = Math.floor((x1 - x0) / (gx * k)),
-      ny = Math.floor((y1 - y0) / (gy * k));
-    let c = 0;
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx && c < max; i++, c++) f += draw(x0 + i * gx * k + cell, y0 + j * gy * k + cell);
-  };
-  const top = Math.min(H * 0.42, 2.6 * k);
-  // a toilet and a basin, where there is room
-  if (d > 5) {
-    const a = 1.7 * k,
-      b = Math.min(2.2 * k, H * 0.4),
-      u = 0.2 * k;
-    f += `M${a} 0v${b}M0 ${b}h${a * 0.35}M${a * 0.35} ${b}a${a * 0.5} ${a * 0.5} 0 0 1 ${a * 0.5} ${-a * 0.5}`;
-    f += r(u, u, 0.45 * k, 0.18 * k) + `M${u + 0.225 * k} ${u + 0.18 * k}a${0.2 * k} ${0.3 * k} 0 1 0 .01 0`;
-    f += r(a - 0.65 * k, u, 0.45 * k, 0.35 * k);
-  }
-  if (type === 'Godown')
-    fill(3.2, 3.4, 6, top + 6, 296, H - 2.2 * k, 0.4 * k, (x, y) => {
-      const a = 2.7 * k,
-        b = 1.1 * k;
-      return r(x, y, a, b) + `M${x + a / 3} ${y}v${b}M${x + (a / 3) * 2} ${y}v${b}`;
-    });
-  else if (type === 'Shop')
-    fill(3, 2.6, 8, top + 4, 294, H - 2 * k, 0.4 * k, (x, y) => r(x, y, 2 * k, 0.7 * k), 30);
-  else
-    fill(2.6, 3, 8, top + 4, 294, H - 1.6 * k, 0.35 * k, (x, y) => {
-      const s = 0.28 * k;
-      return (
-        r(x, y, 1.6 * k, 0.8 * k) +
-        `M${x + 0.8 * k - s} ${y + 1.2 * k}a${s} ${s} 0 1 0 ${2 * s} 0a${s} ${s} 0 1 0 ${-2 * s} 0`
-      );
-    });
-  const door = type === 'Godown' ? Math.min(4 * k, 90) : Math.min(1.8 * k, 60),
-    x = 150 - door / 2;
-  return `<svg class="live" viewBox="-14 -34 374 260" role="img" aria-label="Floor plan, about ${w.toFixed(1)} by ${d.toFixed(1)} metres"><path class="wa" d="M0 0H300V${H}H${x + door}M${x} ${H}H0V0"/><path class="fu" d="${f}"/><path class="dr" d="${type === 'Godown' ? `M${x} ${H - 3}h${door}M${x} ${H + 3}h${door}` : `M${x} ${H}v${-door / 2}a${door / 2} ${door / 2} 0 0 1 ${door / 2} ${door / 2}M${x + door} ${H}v${-door / 2}a${door / 2} ${door / 2} 0 0 0 ${-door / 2} ${door / 2}`}"/><path class="di" d="M0-14H300M-4-10l8-8M296-10l8-8M314 0V${H}M310 4l8-8M310 ${H + 4}l8-8"/><text x="150" y="-20" text-anchor="middle">${w.toFixed(1)} m</text><text x="322" y="${H / 2 + 5}">${d.toFixed(1)}</text></svg>`;
-}
 const shrink = (file) =>
   new Promise((ok, no) => {
     const i = new Image();
@@ -100,7 +55,14 @@ export function list(v) {
     .join(
       '',
     )}</select><div id="town-b" hidden><label for="l-town">Which town?</label><input id="l-town" name="town" maxlength="40" placeholder="Mombasa, Kisumu, Nakuru"></div></fieldset>
-<fieldset class="st1" hidden><legend>How big is it?</legend><div class="paper2" id="l-plan"></div><div class="szr"><input id="l-size" name="size" inputmode="numeric" aria-label="Size in square feet" value="3,000"><span>sq ft</span></div><input type="range" id="l-slide" min="0" max="100" step="0.5" aria-label="Slide to set the size"><div class="two"><div><label for="l-rent">Rent a month, KSh</label><input id="l-rent" name="rent" inputmode="numeric"></div><div><label for="l-serv">Service charge, KSh</label><input id="l-serv" name="service" inputmode="numeric" placeholder="If any"></div></div><span class="lab" id="pw">Power</span><div class="pick2" role="radiogroup" aria-labelledby="pw">${radio(
+<fieldset class="st1" hidden><legend>How big is it?</legend><div class="paper2" id="l-plan"></div><p class="is" id="l-is" aria-live="polite"></p><div class="szr"><label for="l-size">Type the size, or slide</label><div class="szb"><input id="l-size" name="size" inputmode="numeric" autocomplete="off" maxlength="9" value="3,000"><div class="pick2" role="radiogroup" aria-label="Measured in">${radio(
+    'unit',
+    [
+      ['ft', 'sq ft'],
+      ['m', 'sq m'],
+    ],
+    'ft',
+  )}</div></div></div><input type="range" id="l-slide" min="0" max="100" step="0.5" aria-label="Slide to set the size"><div class="two"><div><label for="l-rent">Rent a month, KSh</label><input id="l-rent" name="rent" inputmode="numeric"></div><div><label for="l-serv">Service charge, KSh</label><input id="l-serv" name="service" inputmode="numeric" placeholder="If any"></div></div><span class="lab" id="pw">Power</span><div class="pick2" role="radiogroup" aria-labelledby="pw">${radio(
     'power',
     [
       ['Single phase', 'Single phase'],
@@ -118,19 +80,30 @@ export function list(v) {
     er = $('#l-err');
   let at = 0,
     photos = [],
+    was = '',
+    last = 3000, // in square feet, so changing the unit back and forth loses nothing
     done = 0;
   const val = (n) => f.elements[n].value,
     place = () => (val('area') === OTHER ? val('town').trim() || 'Your town' : val('area')),
-    size = () => Math.min(1e6, num(val('size')));
+    // whatever it is typed in, we keep square feet
+    per = () => (val('unit') === 'm' ? 10.764 : 1),
+    typed = () => Math.round(num(val('size')) * per()),
+    size = () => Math.min(1e6, typed()),
+    write = (ft) => ($('#l-size').value = Math.round(ft / per()).toLocaleString('en-KE'));
   const draw = () => {
     $('#town-b').hidden = val('area') !== OTHER;
     const n = size() || 100,
       t = val('type');
-    $('#l-plan').innerHTML = floor(Math.max(60, n), t);
+    const what = kind(Math.max(60, n), t)[1],
+      pic1 = built(Math.max(60, n), t, what !== was);
+    was = what;
+    $('#l-size').classList.toggle('long', val('size').length > 6);
+    $('#l-plan').innerHTML = pic1;
+    if ($('#l-is').textContent !== what) $('#l-is').textContent = what;
     $('#l-slide').value = toPos(n);
     $('#l-slide').style.setProperty('--p', toPos(n) + '%');
     $('#l-card').innerHTML =
-      `<div class="im">${photos[0] ? `<img src="${photos[0]}" alt="">` : pic(STOCK[t], '460px', true)}<i>${photos[0] ? 'Your photo' : 'Sample photo'}</i></div><div class="in"><b>${esc(t)}, ${esc(place())}</b><span>${n.toLocaleString('en-KE')} sq ft, ${val('power')}</span>${num(val('rent')) ? `<em>${ksh(num(val('rent')) + num(val('service')))} <small>a month, all in</small></em>` : ''}</div><div class="paper2">${floor(Math.max(60, n), t)}</div>`;
+      `<div class="im">${photos[0] ? `<img src="${photos[0]}" alt="">` : pic(STOCK[t], '460px', true)}<i>${photos[0] ? 'Your photo' : 'Sample photo'}</i></div><div class="in"><b>${esc(t)}, ${esc(place())}</b><span>${n.toLocaleString('en-KE')} sq ft, ${val('power')}</span>${num(val('rent')) ? `<em>${ksh(num(val('rent')) + num(val('service')))} <small>a month, all in</small></em>` : ''}</div><div class="paper2">${pic1}</div>`;
   };
   const shots = () => {
     $('#l-shots').innerHTML =
@@ -171,8 +144,8 @@ export function list(v) {
     n === 0
       ? val('area') === OTHER && val('town').trim().length < 3 && ['l-town', 'Please tell us which town.']
       : n === 1
-        ? num(val('size')) < 50 || num(val('size')) > 1e6
-          ? ['l-size', 'Please add the size in square feet, 50 or more.']
+        ? typed() < 50 || typed() > 1e6
+          ? ['l-size', 'Please type the size. The smallest is 50 sq ft, about 5 sq m.']
           : num(val('rent')) < 1000 && ['l-rent', 'Please add the monthly rent in shillings.']
         : n === 3
           ? !val('name').trim()
@@ -203,11 +176,26 @@ export function list(v) {
   };
   f.oninput = (e) => {
     if (e.target.id === 'l-slide') {
-      $('#l-size').value = toSize(+e.target.value).toLocaleString('en-KE');
+      write(toSize(+e.target.value));
     }
+    // commas go in while you type, and the cursor stays where it was
+    if (e.target.id === 'l-size') {
+      const b = e.target,
+        left = b.value.slice(0, b.selectionStart).replace(/\D/g, '').length,
+        n = b.value.replace(/\D/g, '').replace(/^0+/, '');
+      b.value = n && Number(n).toLocaleString('en-KE');
+      let i = 0;
+      for (let k = left; k > 0 && i < b.value.length; i++) if (b.value[i] !== ',') k--;
+      b.setSelectionRange(i, i);
+      last = typed() || last;
+    }
+    if (e.target.name === 'unit') write(last);
+    else if (e.target.id === 'l-slide') last = typed();
     er.hidden = true;
     draw();
   };
+  // a tap on the number selects it, so typing replaces it
+  $('#l-size').onfocus = (e) => setTimeout(() => e.target.select());
   v.onchange = async (e) => {
     if (/^l-(size|rent|serv)$/.test(e.target.id) && num(e.target.value))
       e.target.value = num(e.target.value).toLocaleString('en-KE');
@@ -240,7 +228,7 @@ export function list(v) {
           id,
           type: d.type,
           area: where,
-          size: num(d.size),
+          size: size(),
           rent: num(d.rent),
           service: num(d.service),
           power: d.power,
@@ -279,6 +267,7 @@ export function list(v) {
     scrollTo(0, 0);
     $('#l-done').focus({ preventScroll: true });
   };
+  last = typed() || last;
   shots();
   draw();
   show(0, false);

@@ -20,11 +20,25 @@
   position: absolute;
   right: 0;
   bottom: 0;
-  width: min(94vw, 158svh);
+  width: min(88vw, 150svh);
   aspect-ratio: 1676 / 1043;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+/* the building stands off the paper: a soft shadow falls to the right, darker where it meets the ground */
+#bld::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201676%201043%22%3E%3Cfilter%20id=%22a%22%20x=%22-20%25%22%20y=%22-20%25%22%20width=%22140%25%22%20height=%22140%25%22%3E%3CfeGaussianBlur%20stdDeviation=%2224%22/%3E%3C/filter%3E%3Cfilter%20id=%22b%22%20x=%22-20%25%22%20y=%22-60%25%22%20width=%22140%25%22%20height=%22220%25%22%3E%3CfeGaussianBlur%20stdDeviation=%2213%22/%3E%3C/filter%3E%3Cpath%20filter=%22url(%23a)%22%20fill=%22%231b1440%22%20opacity=%22.34%22%20d=%22M720%20200L1130%20150L1386%20300V905L1150%20930L230%20885V650L720%20600z%22/%3E%3Cpath%20filter=%22url(%23b)%22%20fill=%22%231b1440%22%20opacity=%22.42%22%20d=%22M200%20878L660%20896L1090%20914L1330%20868L1470%20880L1150%20946L640%20920L180%20892z%22/%3E%3C/svg%3E')
+    0 0/100% 100% no-repeat;
+  animation: fall 1s 3.2s backwards;
+}
+@keyframes fall {
+  from {
+    opacity: 0;
+  }
 }
 #bld > * {
   position: absolute;
@@ -171,11 +185,14 @@
     font-size: 17px;
   }
   #bld {
-    --w: clamp(112vw, calc((100svh - var(--lb, 380px)) * 1.58), 190vw);
+    /* nothing covers the building: 54px of air under the search bar, and the phone waits below the street */
+    --peek: clamp(44px, 9svh, 120px);
+    --w: clamp(84vw, calc((100svh - var(--lb, 380px) - 34px - var(--peek)) * 1.607), 150vw);
+    bottom: calc(var(--peek) - 20px);
     right: auto;
     left: 50%;
     width: var(--w);
-    margin-left: calc(var(--w) * -0.57);
+    margin-left: calc(var(--w) * -0.51);
   }
   #slide {
     font-size: 40vw;
@@ -186,6 +203,7 @@
   }
   #ph1 {
     --ph: min(70svh, 140vw);
+    transform: translate(-50%, -50%) translateY(calc(50svh + var(--ph) / 2 - clamp(44px, 9svh, 120px)));
   }
   #notes {
     --x: calc(50% + min(70svh, 140vw) * 0.239);
@@ -233,7 +251,7 @@
   #lead {
     top: 74px;
     right: auto;
-    width: 56vw;
+    width: 45vw;
   }
   #lead h1 {
     max-width: none;
@@ -246,8 +264,10 @@
   }
   #bld {
     left: auto;
-    right: -4vw;
-    width: 74vw;
+    /* the words and the search bar keep the left, the whole building keeps the right */
+    right: -3vw;
+    bottom: 0;
+    width: min(60vw, 150svh);
     margin: 0;
   }
   #ph1 {
@@ -689,15 +709,18 @@
   background: #fff;
   text-align: left;
   cursor: text;
+  /* the one thing to press on this page, so it wears the brand colour */
   box-shadow:
-    0 0 0 1px var(--line),
-    0 24px 50px -26px rgba(32, 22, 80, 0.5);
+    0 0 0 2.5px var(--jac),
+    0 0 0 9px rgba(90, 63, 208, 0.13),
+    0 26px 44px -18px rgba(60, 38, 160, 0.6);
   transition: box-shadow 0.25s;
 }
 #seek:hover {
   box-shadow:
-    0 0 0 2px var(--jac),
-    0 28px 56px -26px rgba(32, 22, 80, 0.6);
+    0 0 0 2.5px var(--jac),
+    0 0 0 12px rgba(90, 63, 208, 0.18),
+    0 30px 50px -18px rgba(60, 38, 160, 0.7);
 }
 #seek .glass {
   flex: none;

@@ -2,7 +2,6 @@
 // The owner, admin and team portals are pages of their own: owner.html, admin.html, team.html.
 import { pencil } from './sheet.js';
 import { sketches } from './sketch.js';
-export { list } from './list.js';
 import { spot, MAP, CREDIT, face } from './map.js';
 import { WHATSAPP } from './config.js';
 import {

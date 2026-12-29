@@ -2,7 +2,7 @@ import { reset, prop, state, liveProps, toggleSave, isSaved } from './store.js';
 import { $, $$, stacked, toast, wa } from './ui.js';
 import { card, title } from './card.js';
 import { motion } from './home.js';
-import { VORA, RENT, WHATSAPP } from './config.js';
+import { VORA, RENT, WHATSAPP, EMAIL } from './config.js';
 import { nav } from './nav.js';
 import { search } from './search.js';
 import { sheets } from './sheet.js';
@@ -47,30 +47,43 @@ const { open: openMenu, isOpen } = nav({
   talk: [wa('Hello Halisi, I have a question.'), 'tel:+' + WHATSAPP],
 });
 $$('[data-rent]').forEach((a) => (a.href = RENT));
+// the footer is an architect's sheet: the name is the drawing, and the links sit in the title block
 $('#foot').innerHTML =
-  `<div class="wrap"><div class="f-go"><h2>Looking for a space, or have one?</h2><p><a class="btn" href="#find">Find a space</a> <a class="btn q" href="#list">Ask to be listed</a></p></div>
-<nav aria-label="Footer"><div><a href="/offices">Offices</a><a href="/godowns">Godowns</a><a href="/shops">Shops</a></div><div><a href="/about">How we do it</a><a href="${RENT}">Halisi Rent</a><a href="#privacy">Privacy</a></div><div><a id="talk" href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}</a></div></nav></div>
-<a class="f-word" href="#home" aria-label="Halisi Spaces, home"><span class="sh word" data-sheet="word"></span></a>
-<div class="wrap end"><span>© ${new Date().getFullYear()} Halisi</span><a href="${VORA}" target="_blank" rel="noopener" id="vora">Made by Vora</a><small>Listings shown now are samples with stock photos from Unsplash. Map © OpenStreetMap.</small></div>`;
+  `<div class="f-sheet"><div class="f-go"><h2>Looking for a space, or have one?</h2><p><a class="btn" href="#find">Find a space</a><a class="btn q" href="#list">Ask to be listed</a></p></div>
+<div class="f-word"><span class="sh word" data-sheet="word"></span></div>
+<nav aria-label="Footer"><div><b>Spaces</b><a href="/offices">Offices</a><a href="/godowns">Godowns</a><a href="/shops">Shops</a></div><div><b>Halisi</b><a href="/about">How we do it</a><a href="#list">List a space</a><a href="${RENT}">Halisi Rent</a></div><div><b>Talk to us</b><a id="talk" href="${wa('Hello Halisi, I have a question.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${WHATSAPP}">0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}</a>${EMAIL ? `<a href="mailto:${EMAIL}">${EMAIL}</a>` : ''}</div><div><b>Legal</b><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#cookies">Cookies</a></div></nav>
+<div class="f-end"><span>© ${new Date().getFullYear()} Halisi Spaces</span><a href="${VORA}" target="_blank" rel="noopener" id="vora">Made by Vora</a><small>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Photos: <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>.</small></div></div>`;
 // routes
+// pages that few people open first are fetched after the front page is ready
+const got = {},
+  fetchPage = {
+    list: () => import('./list.js'),
+    legal: () => import('./legal.js'),
+  },
+  load = async (file) => (got[file] ||= await fetchPage[file]()),
+  later = (file, name) => (v) => {
+    if (got[file]) return got[file][name](v);
+    v.innerHTML = '<div style="min-height:100svh" aria-busy="true"></div>';
+    load(file).then(
+      (m) => cur === name && m[name](v),
+      () => {
+        if (cur !== name) return;
+        v.innerHTML =
+          '<div class="empty"><h1 style="font-size:48px">No connection</h1><p style="margin-top:14px">This page did not load. Check your internet and try again.</p><button type="button" class="btn">Try again</button></div>';
+        $('button', v).onclick = () => location.reload();
+      },
+    );
+  };
 const ROUTES = {
   find: S.find,
   saved: S.saved,
   shortlist: S.shortlist,
-  list: S.list,
+  list: later('list', 'list'),
   about: S.about,
-  privacy,
+  privacy: later('legal', 'privacy'),
+  terms: later('legal', 'terms'),
+  cookies: later('legal', 'cookies'),
 };
-function privacy(v) {
-  v.innerHTML = `<div class="narrow"><h1 style="font-size:clamp(40px,6vw,76px)">Privacy</h1><div class="fields" style="margin-top:30px"><p>This is a working preview. What you type is saved only in this browser. It reaches us only if you press send in WhatsApp.</p><p>We ask for your name, company and phone so we can arrange a viewing. We do not show an owner’s phone, ID or title on the site.</p><p>To delete everything saved here, press the button below.</p><button class="btn" id="wipe" style="justify-self:start">Delete my data and start again</button><p class="mute">The full policy goes here once the company is registered with Kenya’s Data Commissioner.</p></div></div>`;
-  $('#wipe').onclick = () => {
-    reset();
-    try {
-      sessionStorage.clear();
-    } catch {}
-    toast('Deleted. The samples are back.');
-  };
-}
 const NAMES = {
   find: 'Find a space',
   saved: 'Saved spaces',
@@ -78,6 +91,8 @@ const NAMES = {
   list: 'Ask to be listed',
   about: 'How we do it',
   privacy: 'Privacy',
+  terms: 'Terms',
+  cookies: 'Cookies',
 };
 const HOME = 'Halisi Spaces | Offices, godowns and shops in Nairobi';
 let cur = '',
@@ -172,6 +187,9 @@ addEventListener('popstate', () => {
   route.pop = true;
 });
 addEventListener('hashchange', route);
+addEventListener('load', () =>
+  setTimeout(() => Object.keys(fetchPage).forEach((f) => load(f).catch(() => {})), 1500),
+);
 document.addEventListener('click', (e) => {
   const l = e.target.closest('a[href^="#"]');
   if (l) {

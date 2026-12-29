@@ -80,7 +80,12 @@ export function motion(home) {
     H = $('#open .stage').offsetHeight || innerHeight;
     W = innerWidth;
     ph = phone.offsetHeight;
-    peek = H < 520 ? 0 : Math.min(300, Math.max(110, H * 0.17));
+    peek =
+      H < 520
+        ? 0
+        : W <= 960 || W <= H
+          ? Math.min(120, Math.max(44, H * 0.09)) // the same as --peek in home.css
+          : Math.min(300, Math.max(110, H * 0.17));
     const X = (v) => ((v / 1440) * W).toFixed(1),
       Y = (v) => ((v / 900) * H).toFixed(1),
       at = (...a) => a.map((v, i) => (i % 2 ? Y(v) : X(v))).join(' ');

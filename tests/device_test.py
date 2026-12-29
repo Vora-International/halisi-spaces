@@ -8,7 +8,7 @@ SIZES = [('small phone', 320, 568), ('phone', 360, 640), ('phone', 360, 740), ('
          ('phone sideways', 844, 390), ('small tablet', 600, 960), ('tablet', 768, 1024), ('tablet', 820, 1180), ('tablet sideways', 1024, 768),
          ('tablet sideways', 1180, 820), ('laptop', 1366, 768), ('desktop', 1920, 1080), ('wide screen', 2560, 1440),
          ('phone showing the computer version', 980, 1850), ('big phone, computer version', 1100, 2000)]
-PAGES = ['home', 'find', 'find*map', 'space-HS-0142', 'space-HS-0131', 'saved', 'saved*5', 'shortlist', 'list', 'about', 'owner/today', 'owner/spaces', 'owner/viewings', 'owner/papers', 'owner/papers+sign', 'owner/numbers', 'admin/now', 'admin/checks', 'admin/viewings', 'admin/papers', 'admin/numbers', 'team/today', 'team/checks', 'team/viewings', 'team/visit-HS-0159', 'privacy', 'nope']
+PAGES = ['home', 'find', 'find*map', 'space-HS-0142', 'space-HS-0131', 'saved', 'saved*5', 'shortlist', 'list', 'about', 'owner/today', 'owner/spaces', 'owner/viewings', 'owner/papers', 'owner/papers+sign', 'owner/numbers', 'admin/now', 'admin/checks', 'admin/viewings', 'admin/papers', 'admin/numbers', 'team/today', 'team/checks', 'team/viewings', 'team/visit-HS-0159', 'privacy', 'terms', 'cookies', 'nope']
 LOOK = r"""()=>{const o=[],W=innerWidth,vis=e=>{if(e.closest('#slide')||e.matches('#ph1 *'))return false;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.height&&s.visibility!=='hidden'&&!e.closest('[hidden],.sh,.track,.face,.sb,#ohead nav a:not([aria-current]),#menu:not(.open),#drop:not(.on),#toast,.vh,.skip,svg')},n=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&e.className.split?'.'+e.className.split(' ')[0]:'')+' "'+(e.innerText||'').trim().slice(0,24).replace(/\\n/g,' ')+'"';
 if(document.documentElement.scrollWidth>W)o.push('PAGE wider by '+(document.documentElement.scrollWidth-W));
 for(const e of document.querySelectorAll('body *')){if(!vis(e))continue;const s=getComputedStyle(e),r=e.getBoundingClientRect();
@@ -18,6 +18,11 @@ if(e.matches('button,select,input:not([type=checkbox]):not([type=file]):not([typ
 if(e.children.length===0&&(e.innerText||'').trim()&&parseFloat(s.fontSize)<13)o.push('TINY '+s.fontSize+' '+n(e));}
 const hit=(a,b)=>{a=document.querySelector(a);b=document.querySelector(b);if(!a||!b||!vis(a)||!vis(b))return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();if(x.width&&y.width&&x.left<y.right-2&&y.left<x.right-2&&x.top<y.bottom-2&&y.top<x.bottom-2)o.push('OVERLAP '+n(a)+' / '+n(b))};
 if(scrollY===0){hit('#ph1','#lead h1');hit('#ph1','#seek');hit('#bar','#lead h1');hit('#bar','#view h1');hit('#lead','#seek')}
+// nothing may cover the building on the front page
+const im=[...document.querySelectorAll('#bld img')],seek=document.querySelector('#seek');if(im.length&&seek&&vis(seek)&&scrollY===0)for(const [who,el] of [['SEARCH',seek],['PHONE',innerWidth<innerHeight?document.querySelector('#ph1'):null]])if(el)for(const k of who==='SEARCH'?['tower','floor5','floor0','walls']:['floor0','walls'])for(const e of im.filter(i=>i.src.includes('/'+k))){const x=el.getBoundingClientRect(),y=e.getBoundingClientRect();if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1)o.push(who+' COVERS '+k)}
+// no footer link may run over the line of its own cell
+document.querySelectorAll('.f-end>*').forEach(a=>{if(a.getBoundingClientRect().right>innerWidth-20||a.scrollWidth>a.clientWidth+1&&a.clientWidth)out.push('FOOTER LAST LINE '+a.textContent)});
+document.querySelectorAll('#foot nav>div').forEach(c=>{const e=c.getBoundingClientRect().right-4;c.querySelectorAll('a,span').forEach(a=>{const r=document.createRange();r.selectNodeContents(a);if(r.getBoundingClientRect().right>e)out.push('FOOTER CELL '+a.textContent)})});
 const L=document.querySelector('#lead');if(L&&vis(L)&&scrollY===0&&L.getBoundingClientRect().bottom>innerHeight+1)o.push('HERO TOO TALL');
 o.splice(0,o.length,...o.filter(x=>!/OVERLAP div#lead/.test(x)));
 return [...new Set(o)]}"""

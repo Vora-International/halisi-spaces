@@ -68,12 +68,6 @@ body {
   text-align: left;
   font-size: clamp(38px, 4.5vw, 76px);
 }
-/* the footer: the building's front stands on the closing line */
-#foot {
-  padding-top: clamp(30px, 5vw, 80px);
-  border: 0;
-  overflow: clip;
-}
 @media (max-width: 820px) {
   #say {
     grid-template-columns: minmax(0, 1fr);
@@ -106,6 +100,22 @@ body {
   #lead h1 br {
     display: inline;
   }
+}
+
+/* on a computer the name is drawn again and again. A faint print stays, so it can always be read */
+.sh.loop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(../img/sheet/word.svg) 0 0 / 100% 100%;
+  opacity: 0.16;
+}
+.sh.loop svg {
+  position: relative;
+  transition: opacity 0.7s;
+}
+.sh.loop.rub svg {
+  opacity: 0;
 }
 
 /* the instruments */
@@ -141,10 +151,6 @@ body {
   overflow-x: clip;
 }
 
-#foot .lockup {
-  max-width: 100%;
-  height: auto;
-}
 @media (max-width: 370px) {
   #seek b {
     font-size: 15px;

@@ -29,6 +29,19 @@ const PAGES = [
     'How we choose spaces in Nairobi',
     'How Halisi finds, visits and checks offices, godowns and shops in Nairobi before they go up, and how to ask for yours to be listed.',
   ],
+  [
+    'privacy',
+    '',
+    'Privacy',
+    'What Halisi Spaces does with your details, and your rights under Kenya’s Data Protection Act.',
+  ],
+  ['terms', '', 'Terms', 'The terms for using Halisi Spaces, in plain words.'],
+  [
+    'cookies',
+    '',
+    'Cookies',
+    'Halisi Spaces sets no cookies. See what it keeps in your browser, and delete it.',
+  ],
 ];
 const swap = (s, a, b) => {
   if (!a.test(s)) throw new Error('index.html changed, not found: ' + a);

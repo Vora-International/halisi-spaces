@@ -1,7 +1,7 @@
 """Customer test. Drives the real site in a real browser and prints PASS or FAIL for every step.
 Needs: pip install playwright && playwright install chromium. Start the site first with: npm start
 Run: python3 tests/customer_test.py [address]"""
-import json, os,sys,time
+import json,os,re,sys,time
 from playwright.sync_api import sync_playwright
 U=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3000/'
 R=[];ERR=[]
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     ok('no zero, no rent cards on the front page',g.locator('#home .calc, #home [data-rent]').count()==0 and '0' not in g.evaluate("[...document.querySelectorAll('#facts dd')].map(e=>e.textContent)"))
     g.evaluate("document.querySelector('#facts').scrollIntoView()"); g.wait_for_timeout(900); old=tx(g,'#pick'); g.click('#town button >> nth=2'); g.wait_for_timeout(300); new=tx(g,'#pick'); ok('map phone: tapping a pin changes the card',old!=new,new.replace('\n',' ')); g.click('#pick'); g.wait_for_timeout(700); ok('map phone: the card opens that space','#space-HS-' in g.url,g.url[-14:]); go(g,'home',700)
     st=lambda y:(g.evaluate(f"scrollTo(0,innerHeight*{y})"),g.wait_for_timeout(1500),g.evaluate("getComputedStyle(document.querySelector('#ph1 .scr')).getPropertyValue('--t')"))[2]; q=[float(st(y)) for y in (.9,1.5,2.3)]; ok('phone goes through its three screens as you scroll',q==[0,1,2],q); ok('all three checks end ticked',g.locator('.s3 li.ok').count()==3)
-    for h in ('home','about','list','find','privacy','shortlist'):
+    for h in ('home','about','list','find','privacy','terms','cookies','shortlist'):
         go(g,h,500); t=g.inner_text('body').lower(); w=[x for x in ('fee','commission','one month','half for','per cent','no tenant','pay once') if __import__('re').search(r'\b'+x+r'\b',t)]; ok(f'#{h}: no fee, share or terms are stated',not w,w or '')
     ok('the site never links to the owner portal',g.evaluate("[...document.querySelectorAll('a')].every(a=>!/owner/.test(a.href))")); go(g,'home',700)
     ok('documents say they are samples',g.locator('#checks img[alt*="not real"]').count()==3)
@@ -45,7 +45,7 @@ with sync_playwright() as p:
         ok(f'/{path}: own title, description, address and one heading',t not in seen_t and 30<=len(t)<=65 and 90<=len(d)<=160 and k=='https://halisi-spaces.vercel.app/'+path and len(vis)==1 and vis[0].startswith(word),f'{t} ({len(t)}, {len(d)}) {vis}'); seen_t.add(t); ok(f'/{path}: every picture has a description or is marked as decoration',g.evaluate("[...document.images].every(i=>i.hasAttribute('alt'))")); c.close()
     c,g=ctx()
     core=json.loads(__import__('subprocess').run(['node','-e',"const s=require('fs').readFileSync('public/sw.js','utf8');console.log(JSON.stringify(eval(s.match(/CORE=(\\[.*?\\]);/s)[1])))"],capture_output=True,text=True).stdout); bad=[f for f in core if core.count(f)>1 or not g.request.get(U+f).ok]; ok('offline list: every file is there, none twice',not bad,f'{len(core)} files {bad}')
-    r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the five public pages, not the portal',r.ok and r.text().count('<loc>')==5 and 'owner' not in r.text()); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi-spaces.vercel.app/sitemap.xml' in r.text()); c.close()
+    r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the eight public pages, not the portal',r.ok and r.text().count('<loc>')==8 and 'owner' not in r.text()); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi-spaces.vercel.app/sitemap.xml' in r.text()); c.close()
     print('\n== 1. A business looks for a godown'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1500)
     ok('home opens with headline','placed' in tx(g,'h1'),tx(g,'h1').replace('\n',' '))
     seek(g,'godown')
@@ -74,7 +74,12 @@ with sync_playwright() as p:
     for i in range(3): g.locator('#res [data-save]').nth(i).click()
     g.click('#toast a'); g.wait_for_timeout(300); ok('compare table has 3 spaces',g.locator('.cmp thead [data-save]').count()==3); ok('best values marked',g.locator('.cmp .best').count()>=3,g.locator('.cmp .best').count())
     g.locator('.cmp [data-save]').first.click(); ok('remove one',g.locator('.cmp thead [data-save]').count()==2); g.reload(); g.wait_for_timeout(700); ok('saved spaces survive a refresh',g.locator('.cmp thead [data-save]').count()==2)
-    print('\n== 4. Owner lists a space, team checks it, it goes live'); go(g,'list'); nx=lambda: (g.click('#l-next'),g.wait_for_timeout(250)); g.select_option('#l-area','Another town'); nx(); ok('no town is stopped',g.is_visible('#l-err'),tx(g,'#l-err')); g.select_option('#l-area','Parklands'); nx(); ok('step 2: the plan has a size',g.locator('#l-plan .live text').count()==2); g.evaluate("(()=>{const r=document.querySelector('#l-slide');r.value=80;r.dispatchEvent(new Event('input',{bubbles:true}))})()"); ok('the slider writes the size',g.input_value('#l-size')!='3,000',g.input_value('#l-size')); nx(); ok('no rent is stopped',g.is_visible('#l-err') and 'rent' in tx(g,'#l-err'),tx(g,'#l-err'))
+    print('\n== 4. Owner lists a space, team checks it, it goes live'); go(g,'list'); nx=lambda: (g.click('#l-next'),g.wait_for_timeout(250)); g.select_option('#l-area','Another town'); nx(); ok('no town is stopped',g.is_visible('#l-err'),tx(g,'#l-err')); g.select_option('#l-area','Parklands'); nx(); ok('step 2: the plan has a size',g.locator('#l-plan svg text').count()>=2 and all(re.search(r'\d',x) for x in g.locator('#l-plan svg text').all_text_contents())); g.evaluate("(()=>{const r=document.querySelector('#l-slide');r.value=80;r.dispatchEvent(new Event('input',{bubbles:true}))})()"); ok('the slider writes the size',g.input_value('#l-size')!='3,000',g.input_value('#l-size')); nx(); ok('no rent is stopped',g.is_visible('#l-err') and 'rent' in tx(g,'#l-err'),tx(g,'#l-err'))
+    seen=[]
+    for v in ('150','300','900','8,000','40,000'): g.fill('#l-size',v); seen.append(g.inner_text('#l-is')+' '+g.get_attribute('#l-plan svg','aria-label').split('about ')[1])
+    ok('the drawing changes with the size',len({x.split(' ')[0]+x.split(' ')[1] for x in seen})>=3 and all('NaN' not in x for x in seen),seen)
+    g.fill('#l-size','300'); g.click('.szb label:has-text("sq m")'); a=g.input_value('#l-size'); g.click('.szb label:has-text("sq ft")'); ok('sq m and back loses nothing',a=='28' and g.input_value('#l-size')=='300',a+' sq m')
+    g.click('#l-size'); g.wait_for_timeout(80); g.keyboard.type('12500'); ok('tap and type: the old number goes, commas come',g.input_value('#l-size')=='12,500' and tx(g,'#l-is')!='',g.input_value('#l-size')+', '+tx(g,'#l-is'))
     for k,v in {'l-size':'2,750','l-rent':'310,000','l-serv':'20000'}.items(): g.fill('#'+k,v)
     nx(); g.set_input_files('#l-pics',['public/img/office-b.webp',]); g.wait_for_timeout(700); ok('a photo can be added',g.locator('#l-shots img').count()==1); g.click('#l-shots [data-off]'); ok('and removed',g.locator('#l-shots img').count()==0); nx(); nx(); ok('no name is stopped','name' in tx(g,'#l-err')); g.fill('#l-name','Grace Njeri'); g.fill('#l-ph','+254 711 222 333'); g.click('#l-next'); g.wait_for_timeout(200); h=g.get_attribute('#l-done a.btn','href'); ok('listing goes to the team on WhatsApp','wa.me/254789979124' in h and 'Grace' in h and '310000' in h,h[:70]); own(g,'spaces'); ok('appears in owner portal','Office, Parklands' in tx(g,'#o'))
     g.goto(U+'#find'); g.wait_for_timeout(500); ok('NOT public before checks','Parklands' not in tx(g,'#view')); go(g,'space-HS-0167'); ok('direct link before checks is refused','not listed' in tx(g,'#view'),tx(g,'#view h1'))
@@ -136,7 +141,22 @@ with sync_playwright() as p:
     c,g=ctx(); g.goto(U+'#find'); g.wait_for_timeout(3500); go(g,'home',2500); ok('start on another page, then go home: opening screen works',g.is_visible('#lead h1') and g.evaluate("document.querySelector('#bld').getBoundingClientRect().width>100&&[...document.querySelectorAll('#bld img')].length>15&&[...document.querySelectorAll('#bld img')].every(i=>i.naturalWidth>0)")); c.close(); c,g=ctx()
     print('\n== 9. Every link and every button, page by page')
     seen=0;dead=[]
-    for h in ['home','find','space-HS-0142','saved','shortlist','list','about','privacy']:
+    # the legal pages: each has its own address, and every delete button really deletes
+    for h,t in (('privacy','Your details are yours.'),('terms','Fair to both sides.'),('cookies','We set no cookies.')):
+        g.goto(U+h); g.wait_for_timeout(500)
+        ok('/'+h+' opens on its own address',g.locator('.law h1').inner_text().replace('\n',' ')==t)
+    ok('the site sets no cookies',g.evaluate("document.cookie")=='' and not g.context.cookies())
+    go(g,'find'); g.locator('[data-save]').first.click(); g.evaluate("sessionStorage.setItem('halisi.draft.test','x')")
+    go(g,'cookies'); g.wait_for_selector('[data-drop=drafts]')
+    ok('cookies: shows what is stored',g.locator('[data-drop=main]').count()==1)
+    g.click('[data-drop=drafts]'); g.wait_for_timeout(300)
+    ok('cookies: one thing is deleted, the rest stays',g.evaluate("sessionStorage.getItem('halisi.draft.test')") is None and g.locator('[data-drop=drafts]').count()==0 and g.locator('[data-drop=main]').count()==1)
+    g.click('#wipe'); g.wait_for_timeout(600)
+    ok('cookies: delete everything empties the browser',g.evaluate("""async()=>!(JSON.parse(localStorage['halisi.spaces.v1']||'{"saved":[]}').saved.length)&&!Object.keys(sessionStorage).some(k=>k.startsWith('halisi.draft'))&&!localStorage['halisi.team.me']&&!(await caches.keys()).length&&!(await indexedDB.databases()).some(d=>d.name==='halisi.files')"""))
+    ok('footer: phone, WhatsApp and the three legal links are there',g.locator('#foot a[href^="tel:+"]').count()==1 and g.locator('#talk[href*="wa.me"]').count()==1 and all(g.locator(f'#foot a[href="#{x}"]').count()==1 for x in ('privacy','terms','cookies')))
+    g.evaluate("document.querySelector('.f-word').scrollIntoView()"); g.wait_for_selector('.sh.loop',timeout=8000); g.wait_for_selector('.sh.loop.rub',timeout=25000); g.wait_for_timeout(1500)
+    ok('footer: the name is drawn again on a computer',0<g.evaluate("[...document.querySelectorAll('.f-word .d')].filter(d=>+d.style.strokeDashoffset===1).length"))
+    for h in ['home','find','space-HS-0142','saved','shortlist','list','about','privacy','terms','cookies']:
         g.goto('about:blank'); g.goto(U+'#'+h); g.wait_for_timeout(600)
         hr=g.evaluate("()=>[...new Set([...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')))]")
         for l in hr:
@@ -160,7 +180,7 @@ with sync_playwright() as p:
     print('\n== 10. Phone, keyboard, slow phones, less motion')
     for w in (320,390,768,1280,1920):
         c,g=ctx(w,800); g.goto(U); g.wait_for_timeout(500); bad=[]
-        for h in ['home','find','space-HS-0142','shortlist','list','about','privacy']:
+        for h in ['home','find','space-HS-0142','shortlist','list','about','privacy','terms','cookies']:
             go(g,h,130); o=g.evaluate("document.documentElement.scrollWidth-innerWidth"); o>0 and bad.append((h,o))
         [(P_(g,t),(lambda o:o>0 and bad.append((P_.__name__+' '+t,o)))(g.evaluate("document.documentElement.scrollWidth-innerWidth"))) for P_,hs in ((own,('today','spaces','viewings','papers','numbers')),(adm,('now','checks','viewings','papers','numbers')),(crew,('today','checks','viewings','visit-HS-0159'))) for t in hs]; ok(f'{w}px wide: nothing runs off the screen',not bad,bad or '7 pages and 14 portal screens'); c.close()
     c,g=ctx(390,844,has_touch=True,is_mobile=True); g.goto(U); g.wait_for_timeout(600); g.tap('#menuB'); g.wait_for_timeout(700); ok('phone menu opens',g.locator('#menu.open').count()==1); g.keyboard.press('Escape'); ok('Escape closes it',g.locator('#menu.open').count()==0); g.tap('#menuB'); g.wait_for_timeout(700); g.tap('#menu nav a >> nth=0'); g.wait_for_timeout(400); ok('phone menu goes to spaces',tx(g,'#cnt')=='6 spaces'); g.tap('#more'); ok('phone filters open',g.is_visible('#f-area')); c.close()

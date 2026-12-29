@@ -29,7 +29,7 @@ export async function house(box, still) {
   const people = WALKERS.map((p) => {
     const el = document.createElement('i');
     el.className = 'walker';
-    el.style.cssText = `width:${(p.w / VW) * 100}%;height:${(p.h / VH) * 100}%;background-image:url(img/build/${p.file}.webp);background-size:${p.n * 100}% 100%`;
+    el.style.cssText = `width:${(p.w / VW) * 100}%;height:${(p.h / VH) * 100}%;background-image:url(img/build/${p.file}${small}.webp);background-size:${p.n * 100}% 100%`;
     return { ...p, el, far: spot(p.at, p.v).far };
   });
   await Promise.all(parts.map((p) => p.el.decode().catch(() => {})));

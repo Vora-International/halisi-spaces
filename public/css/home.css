@@ -739,3 +739,8 @@
   font-weight: 500;
   text-underline-offset: 5px;
 }
+
+/* /offices, /HS-0201 and their sisters open on their own page, so the front page stays away until then */
+html[data-start]:not([data-ready]) #home {
+  display: none;
+}

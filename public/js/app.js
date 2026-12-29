@@ -17,6 +17,9 @@ if (!location.hash && !document.documentElement.dataset.start)
   });
 // ask for the real spaces at once. Someone who opens a list or a space for the first time waits a moment for them
 const asked = real();
+// a link to a list or a space must not show the front page while it waits
+if (location.hash || document.documentElement.dataset.start) $('#home').hidden = true;
+document.documentElement.dataset.ready = '';
 if (samples() && (location.hash || document.documentElement.dataset.start))
   await Promise.race([asked, new Promise((ok) => setTimeout(ok, 1200))]);
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches,

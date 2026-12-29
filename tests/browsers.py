@@ -50,5 +50,5 @@ for w,h in ((1440,900),(500,860)):
         ok(f'#{h}',s[0]>60 and s[1]<=1 and not s[2] and not e,'' if s[0]>60 and s[1]<=1 and not s[2] and not e else [s,e]); 
         if h in('list','cookies','space-HS-0142'): shot(h+f'-{w}')
     for h in ('owner','team','admin'):
-        go(h,2); ok('/'+h,js('return document.body.innerText.length')>150 and not js('return __e') and js('return document.documentElement.scrollWidth<=innerWidth+1'),js('return __e')or'')
+        go(h+'?sample',2); ok('/'+h,js('return document.body.innerText.length')>150 and not js('return __e') and js('return document.documentElement.scrollWidth<=innerWidth+1'),js('return __e')or'')
 print(f'RESULT {K}: {sum(R)} passed, {len(R)-sum(R)} failed'); d.quit()

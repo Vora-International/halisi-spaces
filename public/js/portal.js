@@ -21,6 +21,8 @@ export const A = {
     chat: 'M4 5h16v11H9l-5 4z',
     go: 'm9 5 7 7-7 7',
     plus: 'M12 5v14M5 12h14',
+    people:
+      'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500',
     tick: 'm5 12.500 4.500 4.500L19 7.500',
     land: 'M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12',
   },
@@ -172,7 +174,7 @@ export const dayName = (x) =>
 export const funnel = (l) =>
   `<div class="funnel">${l.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
 // who on the team has it
-export const staffName = (id) => STAFF.find((s) => s[0] === id)?.[1] || '';
+export const staffName = (id) => STAFF.find((s) => s[0] === id)?.[1] || (id ? 'Someone who left' : '');
 export const face1 = (id) =>
   id
     ? `<span class="av" title="${esc(staffName(id))}">${esc(staffName(id)[0])}</span>`

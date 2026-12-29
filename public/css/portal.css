@@ -1023,3 +1023,39 @@ button.row:hover {
     height: 19px;
   }
 }
+/* the door: signing in, or choosing a password from a private link */
+#o.gate {
+  max-width: 460px;
+  margin-inline: auto;
+}
+#o.gate .lead {
+  margin-top: 12px;
+}
+#o.gate .fields {
+  margin-block: 30px 18px;
+}
+#o.gate .btn {
+  width: 100%;
+}
+.bad {
+  color: var(--owe);
+  font-weight: 600;
+}
+#o .card-l + .btn,
+#o .none + .btn {
+  margin-top: 14px;
+}
+.two-l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+/* six tabs have to fit a small phone */
+@media (max-width: 480px) {
+  #ohead nav:has(a:nth-child(6)) a {
+    padding: 0 clamp(9px, 3vw, 13px);
+  }
+}
+.glassc:empty {
+  display: none;
+}

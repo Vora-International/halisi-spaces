@@ -58,6 +58,10 @@
   ],
   "rewrites": [
     {
+      "source": "/:id(HS-\\d{4,})",
+      "destination": "/api/space?id=:id"
+    },
+    {
       "source": "/db/:path*",
       "destination": "https://evzlzkhvandlfdlpkbmq.supabase.co/:path*"
     }

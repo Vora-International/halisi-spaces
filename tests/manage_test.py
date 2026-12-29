@@ -1,8 +1,8 @@
-"""The team adds, changes and removes real spaces, and a visitor sees them. Uses the stand-in database.
-node tests/fake_db.mjs &   DB=http://localhost:3099 PORT=3022 node scripts/serve.mjs &   python3 tests/manage_test.py http://localhost:3022/"""
+"""The team adds, changes and removes real spaces, and a visitor sees them. Uses the local database.
+POSTGREST=... node tests/local_db.mjs &   DB=http://localhost:3099 PORT=3022 node scripts/serve.mjs &   python3 tests/manage_test.py http://localhost:3022/"""
 import json,os,sys,datetime
 from playwright.sync_api import sync_playwright
-U=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3022/'; F=os.environ.get('FAKE','http://localhost:3099'); R=[]; ERR=[]
+U=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3022/'; F=os.environ.get('LOCAL_DB','http://localhost:3099'); R=[]; ERR=[]
 P=os.path.join(os.path.dirname(__file__),'../public/img/')
 def ok(n,c,g=''): R.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n+(f'   -> {g}' if g!='' else ''),flush=True)
 D=lambda k:(datetime.date.today()-datetime.timedelta(k)).isoformat()
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     g.click('[data-id]'); g.wait_for_selector('#ef'); g.fill('#f-rent','120000'); api('expire'); g.click(live); g.wait_for_timeout(700); ok('signed out while editing: nothing typed is lost','signed out' in bad() and g.input_value('#f-rent')=='120000',bad())
     q=c.new_page(); q.goto(U+'manage'); q.wait_for_selector('#lg'); q.fill('#l-e','team@halisi.test'); q.fill('#l-p','right-one'); q.click('.btn'); q.wait_for_selector('#add'); q.close()
     g.click(live); g.wait_for_timeout(900); ok('sign in again in another tab, and Save works',g.locator('#add').count()==1 and api('state')['rows'][0]['rent']==120000,bad() if g.locator('.bad').count() else '')
-    h.goto('about:blank'); h.goto(U+'#find'); h.wait_for_timeout(1200); ok('the rent cut shows','from KSh 150,000 to KSh 120,000' in h.inner_text('.card'))
+    h.goto('about:blank'); h.goto(U+'#find'); h.wait_for_timeout(1200); ok('the rent cut shows','Was KSh 150,000' in h.inner_text('.card'))
     g.click('[data-id]'); g.wait_for_selector('#ef'); g.click('[data-off="1"]'); g.set_input_files('#f-ph',[P+'office-a.webp']); g.wait_for_selector('.shot1:nth-child(2)'); g.click(live); g.wait_for_selector('#add'); s=api('state'); ok('a removed photo is really deleted',len(s['photos'])==4 and len(s['rows'][0]['photos'])==2)
     c.set_offline(True); g.click('[data-id]'); g.wait_for_selector('#ef'); g.fill('#f-about','x'); g.click(live); g.wait_for_timeout(500); ok('no internet is said plainly','No connection' in bad(),bad()); c.set_offline(False)
     g.click('[data-to=let]'); g.wait_for_selector('#add'); ok('marked as let',api('state')['rows'][0]['status']=='let')

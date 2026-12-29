@@ -40,6 +40,23 @@ createServer(async (req, res) => {
     res.setHeader('Content-Type', r.headers.get('content-type') || 'application/json');
     return res.end(Buffer.from(await r.arrayBuffer()));
   }
+  // one space on its own address: /HS-0201
+  const one = /^\/(HS-\d{4,})$/.exec(path);
+  if (one) {
+    const { page } = await import('../api/space.js');
+    const out = await page(
+      one[1],
+      await readFile(root + 'index.html', 'utf8'),
+      db,
+      'http://' + req.headers.host,
+    );
+    for (const r of rules)
+      if (new RegExp('^' + r.source + '$').test(path))
+        for (const h of r.headers) res.setHeader(h.key, h.value);
+    res.statusCode = out.status;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.end(out.html);
+  }
   // /offices opens offices.html, the same as on Vercel
   const file = normalize(
     join(root, path.endsWith('/') ? path + 'index.html' : extname(path) ? path : path + '.html'),

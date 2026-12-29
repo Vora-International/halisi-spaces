@@ -3,6 +3,7 @@ import { stamp, esc } from './ui.js';
 import { ksh, short, isSaved, fresh, parse } from './store.js';
 const ALT = {
   'godown-a': 'Empty godown with a steel frame, roof lights and roller-shutter doors',
+  'godown-a2': 'The same godown, closer: roller-shutter doors along the left wall',
   'godown-b': 'Large empty godown with a polished floor and yellow column guards',
   'office-a': 'Empty white office floor with square columns',
   'office-b': 'Small office seen through a glass partition',
@@ -38,7 +39,7 @@ export const facts = (p) =>
     .filter(Boolean)
     .join(' · ');
 export const card = (p, sizes = '(max-width:620px) 100vw,(max-width:980px) 50vw,33vw') =>
-  `<article class="card"><div class="ph">${p.photos[0] ? pic(p.photos[0], sizes) : none}${chip(p)}</div><h3><a href="#space-${p.id}">${esc(title(p))}</a></h3><p class="mute">${esc(facts(p))}</p><div class="row"><span>${ksh(all(p))} <span class="mute" style="font-weight:400">a month, all in</span></span><span class="mute" style="font-weight:400;white-space:nowrap">${freeText(p)}</span></div>${p.was > p.rent ? `<p class="mute">Rent cut from ${ksh(p.was)} to ${ksh(p.rent)}</p>` : ''}<div class="acts"><button class="link" data-save="${p.id}" aria-pressed="${isSaved(p.id)}">${isSaved(p.id) ? 'Saved' : 'Save'}</button></div></article>`;
+  `<article class="card"><div class="ph">${p.photos[0] ? pic(p.photos[0], sizes) : none}${chip(p)}</div><h3><a href="#space-${p.id}">${esc(title(p))}</a></h3><p class="mute">${esc(facts(p))}</p><div class="row"><span>${ksh(all(p))} <span class="mute" style="font-weight:400">a month, all in</span></span><span class="mute" style="font-weight:400;white-space:nowrap">${freeText(p)}</span></div>${p.was > p.rent ? `<p class="mute">Was ${ksh(p.was + p.service)}</p>` : ''}<div class="acts"><button class="link" data-save="${p.id}" aria-pressed="${isSaved(p.id)}">${isSaved(p.id) ? 'Saved' : 'Save'}</button></div></article>`;
 export const stampOf = (d, size) => {
   const x = parse(d);
   return stamp(x.getDate(), x.toLocaleDateString('en-GB', { month: 'short' }), x.getFullYear(), size);

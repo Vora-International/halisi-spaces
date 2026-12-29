@@ -8,10 +8,13 @@ import {
   dropRow,
   putPhoto,
   dropPhotos,
+  whoami,
   smallOf,
   PHOTOS,
 } from './db.js';
 import { GROUPS } from './places.js';
+import { shrink, sendPhoto } from './photo.js';
+import { MORE, VAT } from './facts.js';
 import { ksh, iso, nice, daysSince } from './store.js';
 import { $, $$, esc, toast, phoneOk, stacked } from './ui.js';
 const o = $('#mg'),
@@ -21,7 +24,7 @@ const old = (r) => r.status === 'live' && daysSince(r.visit_on) > 90,
   num = (v) => Math.round(Number(String(v).replace(/[^\d.]/g, ''))) || 0,
   name = (r) => `${r.type}, ${r.area}`;
 const bar = () => {
-  head.innerHTML = `<a href="/" aria-label="Halisi Spaces, home">${stacked(38)}</a>${signedIn() ? '<button type="button" class="link" id="out">Sign out</button>' : ''}`;
+  head.innerHTML = `<a href="/" aria-label="Halisi Spaces, home">${stacked(38)}</a>${signedIn() ? '<a class="link" href="/admin">Admin</a><button type="button" class="link" id="out">Sign out</button>' : ''}`;
   if ($('#out'))
     $('#out').onclick = async () => {
       await signOut();
@@ -78,6 +81,9 @@ async function list() {
   o.className = '';
   o.innerHTML = '<p class="lead" role="status">Getting your spaces</p>';
   try {
+    // the team visits spaces from its own page; adding and changing them is for admins
+    const who = await whoami();
+    if (who.role !== 'admin') return location.replace(who.role === 'team' ? '/team' : '/owner');
     rows = await allRows();
   } catch (e) {
     const t = trouble(e);
@@ -112,34 +118,12 @@ async function list() {
     if (b) edit(rows.find((r) => r.id === b.dataset.id));
   };
   scrollTo(0, 0);
-}
-// one photo becomes two smaller ones. Drawing it again also removes the place and phone details hidden in it
-async function shrink(file) {
-  let img;
-  try {
-    img = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    throw new Error(`${file.name} could not be opened. Use a JPG, PNG or WebP photo.`);
+  // /manage#HS-0201 opens that space at once
+  const at = rows.find((r) => r.id === location.hash.slice(1));
+  if (at) {
+    history.replaceState(null, '', location.pathname);
+    edit(at);
   }
-  const make = (max, q) =>
-    new Promise((ok, no) => {
-      const k = Math.min(1, max / Math.max(img.width, img.height)),
-        c = document.createElement('canvas');
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      const g = c.getContext('2d');
-      g.fillStyle = '#fff';
-      g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(img, 0, 0, c.width, c.height);
-      const done = (b) => (b ? ok(b) : no(new Error('This phone could not prepare the photo.')));
-      // Safari cannot write WebP, and hands back a PNG instead
-      c.toBlob((b) => (b?.type === 'image/webp' ? ok(b) : c.toBlob(done, 'image/jpeg', q)), 'image/webp', q);
-    });
-  if (img.width < 600 && img.height < 600)
-    throw new Error(`${file.name} is too small. Use the photo from the camera, not a screenshot.`);
-  const r = { big: await make(1600, 0.82), small: await make(720, 0.78) };
-  img.close?.();
-  return r;
 }
 function edit(r) {
   const s = r || {
@@ -179,6 +163,7 @@ function edit(r) {
 <div><span class="lab">Title</span>${pick('tenure', ['Leasehold', 'Freehold'], s.tenure)}</div>
 <div class="two"><div><label for="f-free">Free from</label><input id="f-free" type="date" value="${val(s.free)}"></div><div><label for="f-use">Allowed use</label><input id="f-use" maxlength="60" value="${val(s.allowed_use)}"></div></div>
 <div><label for="f-about">What a tenant should know</label><textarea id="f-about" rows="4" maxlength="600">${val(s.about)}</textarea></div></fieldset>
+<fieldset><legend>What businesses ask</legend><p class="hint">Leave a line empty and it does not show.</p><div class="two">${MORE.map(([k, n, eg]) => `<div><label for="f-${k}">${n}</label><input id="f-${k}" maxlength="60" placeholder="${eg}" value="${val(s[k])}"></div>`).join('')}<div><label for="f-vat">VAT on the rent</label><select id="f-vat">${VAT.map((t) => `<option value="${t}" ${t === (s.vat || '') ? 'selected' : ''}>${t || 'Not said'}</option>`).join('')}</select></div></div></fieldset>
 <fieldset><legend>Checks</legend><p class="hint">Tenants see these dates. Fill in only what your team has really done. A space needs all three to go live.</p>
 <div class="three"><div><label for="f-docs">ID matches the title</label><input id="f-docs" type="date" max="${iso()}" value="${val(s.docs_on)}"></div><div><label for="f-search">Land search is clean</label><input id="f-search" type="date" max="${iso()}" value="${val(s.search_on)}"></div><div><label for="f-visit">We visited</label><input id="f-visit" type="date" max="${iso()}" value="${val(s.visit_on)}"></div></div></fieldset>
 <fieldset class="priv"><legend>Only for the team</legend><p class="hint">Never shown on the site.</p><div class="two"><div><label for="f-on">Owner</label><input id="f-on" maxlength="120" value="${val(sec.owner_name)}"></div><div><label for="f-op">Owner’s phone</label><input id="f-op" type="tel" placeholder="07.." maxlength="30" value="${val(sec.owner_phone)}"></div></div><div><label for="f-note">Note</label><textarea id="f-note" rows="2" maxlength="1000">${val(sec.note)}</textarea></div></fieldset>
@@ -279,6 +264,8 @@ function edit(r) {
         search_on: v('f-search') || null,
         visit_on: v('f-visit') || null,
         status: to,
+        ...Object.fromEntries(MORE.map(([k]) => [k, v('f-' + k)])),
+        vat: v('f-vat'),
       },
       phone = v('f-op'),
       late = ['docs_on', 'search_on', 'visit_on'].find((k) => row[k] > iso());
@@ -322,10 +309,7 @@ function edit(r) {
       const wait = shots.filter((x) => !x.name);
       for (const [i, x] of wait.entries()) {
         b.textContent = `Sending photo ${i + 1} of ${wait.length}`;
-        const n = crypto.randomUUID() + (x.big.type === 'image/webp' ? '.webp' : '.jpg');
-        await putPhoto(smallOf(n), x.small);
-        await putPhoto(n, x.big);
-        x.name = n;
+        x.name = await sendPhoto(x, putPhoto, smallOf);
       }
       b.textContent = 'Saving';
       row.photos = shots.map((x) => x.name);

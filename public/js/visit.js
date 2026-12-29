@@ -1,5 +1,6 @@
 // The visit form a team member fills in at the space. Every line must pass before it can go live.
-import { change, prop, fresh, iso, happened } from './store.js';
+import { change, prop, fresh, iso, happened, isLive } from './store.js';
+import { settled } from './live.js';
 import { $, $$, esc, toast } from './ui.js';
 import { pic, title } from './card.js';
 import { I, staffName } from './portal.js';
@@ -17,13 +18,13 @@ const shrink = (f) =>
     const u = URL.createObjectURL(f),
       i = new Image();
     i.onload = () => {
-      const k = Math.min(1, 900 / Math.max(i.width, i.height)),
+      const k = Math.min(1, (isLive() ? 1600 : 900) / Math.max(i.width, i.height)),
         c = document.createElement('canvas');
       c.width = i.width * k;
       c.height = i.height * k;
       c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
       URL.revokeObjectURL(u);
-      ok(c.toDataURL('image/jpeg', 0.72));
+      ok(c.toDataURL('image/jpeg', isLive() ? 0.9 : 0.72));
     };
     i.onerror = () => {
       URL.revokeObjectURL(u);
@@ -50,7 +51,7 @@ export function visit(v, id) {
        `<label for="${k}"><span>${n}</span><input id="${k}" inputmode="${m}" value="${x}"><em>${u}</em></label>`,
    )
    .join('')}</div>
- <h2>Photos</h2><div class="thumbs" id="th"></div><p class="hint">Wide, level, in daylight. The space, not people. 1 to 6 photos. <button type="button" class="link" id="smp">Use a stock photo for now</button></p>
+ <h2>Photos</h2><div class="thumbs" id="th"></div><p class="hint">Wide, level, in daylight. The space, not people. 1 to 6 photos.${isLive() ? '' : ' <button type="button" class="link" id="smp">Use a stock photo for now</button>'}</p>
  <h2>A tenant should know</h2><textarea id="m-desc" rows="3" maxlength="400" aria-label="What a tenant should know">${esc(p.desc)}</textarea>
  <div class="stick"><span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="v" cx="18" cy="18" r="15" pathLength="6"/></svg></span><button class="btn" id="sub" disabled></button></div></form>`;
   const f = $('#vf'),
@@ -103,7 +104,7 @@ export function visit(v, id) {
       if (bad) toast('One file was not a photo we can read.');
     } else ref();
   };
-  f.onsubmit = (e) => {
+  f.onsubmit = async (e) => {
     e.preventDefault();
     if ($('#sub').disabled) return;
     if (num($('#m-size').value) < 50) {
@@ -125,14 +126,23 @@ export function visit(v, id) {
         tenure: p.tenure === 'To confirm' ? 'Leasehold' : p.tenure,
       });
       p.checks.visit = iso();
-      p.checks.docs ??= iso();
-      p.checks.search ??= iso();
+      // in the sample only: a real space gets here with both checks already dated
+      if (!isLive()) {
+        p.checks.docs ??= iso();
+        p.checks.search ??= iso();
+      }
       happened(s, 'pin', `${staffName(p.staff) || 'The team'} visited and it went live`, p.id);
     });
     if (!ok) {
       change(() => Object.assign(p, JSON.parse(old)));
       toast('Those photos are too big for this browser. Remove one and try again.');
       return;
+    }
+    if (isLive()) {
+      $('#sub').disabled = true;
+      $('#sub').textContent = 'Sending. Keep this open';
+      await settled();
+      if (prop(p.id)?.stage !== 'live') return; // it was refused, and the reason is on screen
     }
     toast('Stamped. It is live now.', ['Open it', '/#space-' + p.id]);
     location.hash = '#today';

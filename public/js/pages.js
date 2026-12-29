@@ -5,6 +5,8 @@ import { sketches } from './sketch.js';
 import { instead, nothing } from './places.js';
 import { spot, MAP, CREDIT, face } from './map.js';
 import { WHATSAPP } from './config.js';
+import { ask, tell } from './db.js';
+import { MORE } from './facts.js';
 import {
   state,
   change,
@@ -26,9 +28,46 @@ import {
 } from './store.js';
 import { $, $$, esc, toast, wa, phoneOk, draft, reflow, land, icon, viewer } from './ui.js';
 import { pic, none, title, freeText, all, card, stampOf } from './card.js';
-const F = { type: '', area: '', size: '', power: '', sort: 'new', map: false };
+const F = { type: '', area: '', size: '', power: '', max: '', sort: 'new', map: false };
 export const setFilter = (o) =>
-  Object.assign(F, { type: '', area: '', size: '', power: '', map: false, ask: '', typed: '', near: [] }, o);
+  Object.assign(
+    F,
+    { type: '', area: '', size: '', power: '', max: '', map: false, ask: '', typed: '', near: [] },
+    o,
+  );
+const MAX = [
+  ['', 'Any rent'],
+  ['100000', 'Up to KSh 100,000'],
+  ['200000', 'Up to KSh 200,000'],
+  ['500000', 'Up to KSh 500,000'],
+  ['1000000', 'Up to KSh 1 million'],
+];
+// the choices live in the address too, so a search can be sent to somebody: #find?type=Office&upto=200000
+const KEEP = { type: 'type', area: 'area', size: 'size', power: 'power', max: 'upto', sort: 'order' };
+export const readFilter = (q) => {
+  const u = new URLSearchParams(q),
+    get = (k, l) => (l.includes(u.get(KEEP[k])) ? u.get(KEEP[k]) : '');
+  setFilter({
+    type: get('type', ['Office', 'Godown', 'Shop']),
+    area: (u.get('area') || '').slice(0, 40),
+    size: get('size', ['s', 'm', 'l']),
+    power: get('power', ['3']),
+    max: get(
+      'max',
+      MAX.map((x) => x[0]),
+    ),
+    sort: get('sort', ['low', 'big']) || 'new',
+    map: u.get('view') === 'map',
+  });
+};
+const writeFilter = () => {
+  // /offices and its sisters keep their own clean address
+  if (!location.hash) return;
+  const u = new URLSearchParams();
+  for (const [k, n] of Object.entries(KEEP)) if (F[k] && F[k] !== 'new') u.set(n, F[k]);
+  if (F.map) u.set('view', 'map');
+  history.replaceState(history.state, '', '#find' + (String(u) ? '?' + u : ''));
+};
 const seg = (k, opts) =>
   `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
 const inSize = (p, s) =>
@@ -40,7 +79,8 @@ function results() {
       (!F.type || p.type === F.type) &&
       (!F.area || p.area === F.area) &&
       inSize(p, F.size) &&
-      (!F.power || p.power === '3-phase'),
+      (!F.power || p.power === '3-phase') &&
+      (!F.max || all(p) <= +F.max),
   );
   return l.sort(
     F.sort === 'low'
@@ -51,7 +91,8 @@ function results() {
   );
 }
 function map(l) {
-  const at = (c) => `left:clamp(30px,${spot(c)[0]}%,calc(100% - 38px));top:${spot(c)[1]}%`;
+  const at = (c) =>
+    `left:clamp(30px,${spot(c)[0]}%,calc(100% - 38px));top:clamp(76px,${spot(c)[1]}%,calc(100% - 6px))`;
   // Two spaces in one area share one pin.
   const areas = [...new Set(l.map((p) => p.area))].filter((a) => AREAS[a]);
   return `<div class="mapview"><div class="maparea" role="group" aria-label="Spaces by area">${MAP}${CREDIT}${areas
@@ -90,13 +131,14 @@ export function find(v) {
    ['', 'Any'],
    ['3', '3-phase'],
  ])}</div>
+ <div class="f"><label for="f-max">Rent a month, all in</label><select id="f-max">${MAX.map(([k, t]) => `<option value="${k}" ${k === F.max ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
  <div class="f"><label for="f-area">Area</label><select id="f-area"><option value="">All areas</option>${areas.map((a) => `<option ${a === F.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div><div class="f"><label for="f-sort">Order</label><select id="f-sort"><option value="new">Newest visit</option><option value="low">Lowest cost</option><option value="big">Largest</option></select></div></div>
- <p class="fnote"><span id="kind"></span><a class="link" href="#list">Ask to be listed</a></p><div id="tell" aria-live="polite" hidden></div><div id="res"></div><p class="fnote end"><span>Not here?</span><a class="link" href="#shortlist">Tell us what you need</a></p>`;
+ <p class="fnote"><span id="kind"></span><a class="link" href="#shortlist">Tell us what you need</a></p><div id="tell" aria-live="polite" hidden></div><div id="res"></div><p class="fnote end"><span>Have a space like these?</span><a class="link" href="#list">Ask to be listed</a></p>`;
   $('#f-sort').value = F.sort;
   const draw = () => {
     let l = results();
     // the place or kind asked for has nothing, so say it and show what we do have
-    const none = F.ask || (!l.length && !F.size && !F.power);
+    const none = F.ask || (!l.length && !F.size && !F.power && !F.max);
     $('#cnt').textContent = none
       ? F.ask
         ? `We don’t have “${F.ask}” right now`
@@ -117,7 +159,8 @@ export function find(v) {
         ? `<p>You typed “${esc(F.typed)}”. Did you mean <b>${esc(name)}</b>${F.near.map((a) => ` or <button type="button" class="link" data-near="${esc(a)}">${esc(a)}</button>`).join('')}?</p>`
         : '') + (none ? '<p class="have">But we have these</p>' : '');
     tell.hidden = !tell.innerHTML;
-    $('#more').classList.toggle('used', !!(F.size || F.power || F.area));
+    $('#more').classList.toggle('used', !!(F.size || F.power || F.area || F.max));
+    writeFilter();
     reflow(
       $('#res'),
       () =>
@@ -159,6 +202,10 @@ export function find(v) {
       F.ask = F.typed = '';
       draw();
     }
+    if (e.target.id === 'f-max') {
+      F.max = e.target.value;
+      draw();
+    }
     if (e.target.id === 'f-sort') {
       F.sort = e.target.value;
       draw();
@@ -185,6 +232,7 @@ function plan(p, small) {
     : `<line x1="${W * 0.44}" x2="${W * 0.56}" y1="${H}" y2="${H}" stroke="#fff" stroke-width="13"/><path d="M${W * 0.44} ${H}V${H - W * 0.12}A${W * 0.12} ${W * 0.12} 0 0 1 ${W * 0.56} ${H}" fill="none" stroke="var(--jac)" stroke-width="2.5"/>`;
   return `<svg class="plan" viewBox="${small ? `-8 -8 ${W + 16} ${H + 20}` : `-8 -52 ${W + 156} ${H + 82}`}" style="width:100%;height:auto" ${small ? 'aria-hidden="true"' : `role="img" aria-label="Floor plan, ${w.toFixed(1)} by ${d.toFixed(1)} metres"`}><rect width="${W}" height="${H}" fill="#fff" stroke="var(--ink)" stroke-width="9"/>${bays}<g ${small ? 'display="none"' : ''} font-family="var(--font)" font-size="21" font-weight="600" fill="var(--ink)"><text x="${W / 2}" y="-24" text-anchor="middle">${w.toFixed(1)} m</text><text x="${W + 20}" y="${H / 2 + 7}">${d.toFixed(1)} m</text><text x="${W / 2}" y="${H / 2 + 7}" text-anchor="middle" font-size="26">${p.size.toLocaleString('en-KE')} sq ft</text></g></svg>`;
 }
+const opened = new Set();
 export function space(v, id) {
   const p = prop(id);
   if (!p || !fresh(p)) {
@@ -192,6 +240,10 @@ export function space(v, id) {
     return;
   }
   if (samples()) seenNow(p);
+  else if (!opened.has(id)) {
+    opened.add(id); // counted once, with nothing about who opened it
+    tell('seen', { space: id });
+  }
   const c = AREAS[p.area],
     next = new Date(parse(p.checks.visit).getTime() + 90 * 864e5);
   const shots = p.photos.map((k) => pic(k, '100vw', true)),
@@ -220,7 +272,12 @@ export function space(v, id) {
       .slice(0, 3),
     days = [...Array(21)]
       .map((_, i) => new Date(Date.now() + (i + 1) * 864e5))
-      .filter((d) => d.getDay() && !(p.owner === 'mwangi' && state().shut.includes(iso(d))))
+      .filter(
+        (d) =>
+          d.getDay() &&
+          !(p.owner === 'mwangi' && state().shut.includes(iso(d))) &&
+          !p.closed?.includes(iso(d)),
+      )
       .slice(0, 5),
     day = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
     key = [
@@ -242,6 +299,7 @@ export function space(v, id) {
             ['To the airport, JKIA', `${km(c, REF.JKIA)} km`],
           ]
         : []),
+      ...MORE.filter(([k]) => k !== 'deposit' && p.more?.[k]).map(([k, n]) => [n, p.more[k]]),
       ['Listing', p.id],
     ].filter(Boolean);
   v.innerHTML = `<div class="gal">${tiles.join('')}</div>
@@ -250,8 +308,8 @@ export function space(v, id) {
  <section style="margin-bottom:64px"><h2 class="sub">Details</h2><div class="rows">${more.map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div></section>
  <section class="report">${stampOf(p.checks.visit, 210)}<div><h2 id="checks-h" tabindex="-1">What we checked</h2><div class="rows"><div><span>Owner’s ID matches the title</span><b class="n">${short(p.checks.docs)}</b></div><div><span>Land search, no cautions</span><b class="n">${short(p.checks.search)}</b></div><div><span>Visited and photographed</span><b class="n">${short(p.checks.visit)}</b></div></div><p class="mute" style="margin-top:12px">We go back by ${nice(iso(next))}. These checks help you decide. They are not legal advice or a guarantee.</p></div></section>
  <section style="margin-top:64px"><h2 class="sub" id="plan-h" tabindex="-1">Floor plan</h2>${plan(p)}<p class="mute">A simple outline from the size we were given. Distances to the city and airport are straight lines.</p></section></div>
- <aside><p class="price">${ksh(all(p))}</p><p class="mute" style="margin:8px 0 18px">a month, all in${p.was > p.rent ? `. Rent cut from ${ksh(p.was)} to ${ksh(p.rent)}` : ''}</p><div class="rows"><div><span>Rent</span><b class="n">${ksh(p.rent)}</b></div><div><span>Service charge</span><b class="n">${ksh(p.service)}</b></div><div><span>Deposit and terms</span><b>In the lease</b></div></div>
- <div style="display:flex;gap:22px;margin:4px 0 22px"><button class="link" data-save="${p.id}" aria-pressed="${state().saved.includes(p.id)}">${state().saved.includes(p.id) ? 'Saved' : 'Save'}</button><a class="link" href="#saved">Compare saved</a></div>
+ <aside><p class="price">${ksh(all(p))}</p><p class="mute" style="margin:8px 0 18px">a month, all in${p.was > p.rent ? `. Was ${ksh(p.was + p.service)}` : ''}</p><div class="rows"><div><span>Rent</span><b class="n">${ksh(p.rent)}</b></div><div><span>Service charge</span><b class="n">${ksh(p.service)}</b></div>${p.more?.vat ? `<div><span>VAT</span><b>${esc(p.more.vat)}</b></div>` : ''}<div><span>${p.more?.deposit ? 'Deposit' : 'Deposit and terms'}</span><b>${esc(p.more?.deposit || 'In the lease')}</b></div></div>
+ <div style="display:flex;gap:22px;margin:4px 0 22px"><button class="link" data-save="${p.id}" aria-pressed="${state().saved.includes(p.id)}">${state().saved.includes(p.id) ? 'Saved' : 'Save'}</button><a class="link" href="#saved">Compare saved</a><button class="link" id="share" type="button">Share</button></div>
  <form class="panel fields" id="view-form" novalidate><h2 style="font-size:26px">See it in person</h2><div><label for="v-name">Your name</label><input id="v-name" name="name" autocomplete="name" required maxlength="80"></div><div><label for="v-co">Company</label><input id="v-co" name="company" autocomplete="organization" required maxlength="100"></div><div><label for="v-ph">Phone</label><input id="v-ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="07.."></div><fieldset class="days"><legend>Pick a day</legend>${days.map((d, i) => `<label><input type="radio" name="day" value="${day(d)}" ${i ? '' : 'checked'}><span>${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b></span></label>`).join('')}</fieldset><fieldset class="days wide"><legend>Time</legend>${['Morning', 'Afternoon'].map((t, i) => `<label><input type="radio" name="time" value="${t.toLowerCase()}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}</fieldset><p id="v-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn">Request a viewing</button><p class="mute" style="font-size:15px">Someone from Halisi meets you there. Have your advocate read any lease before you sign.</p></form><div class="talk"><span>Rather talk first?</span><a class="link" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I have a question about ${title(p)} (${p.id}).`)}">WhatsApp</a><a class="link" href="tel:+${WHATSAPP}">Call</a></div></aside></div>${near.length ? `<section class="near"><div class="top"><h2 class="sub" style="margin:0">More we have seen</h2><a class="link" href="#find">See every space</a></div><div class="grid">${near.map((x) => card(x)).join('')}</div></section>` : ''}<div id="buy"><span><b>${ksh(all(p))}</b>a month, all in</span><button class="btn s">Request a viewing</button></div>`;
   v.onclick = (e) => {
     const s = e.target.closest('[data-shot]'),
@@ -261,6 +319,18 @@ export function space(v, id) {
       const h = $('#' + t.dataset.to);
       h.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' });
       h.focus({ preventScroll: true });
+    }
+  };
+  // each real space has its own address, with its photo, so it looks right in a chat
+  $('#share').onclick = async () => {
+    const url = location.origin + (samples() ? '/#space-' : '/') + p.id;
+    try {
+      if (navigator.share && matchMedia('(pointer:coarse)').matches)
+        return await navigator.share({ title: title(p), url });
+      await navigator.clipboard.writeText(url);
+      toast('Link copied.');
+    } catch (x) {
+      if (x.name !== 'AbortError') toast(url);
     }
   };
   land($('.report .stamp', v));
@@ -275,7 +345,7 @@ export function space(v, id) {
     if (!buy.isConnected) return o.disconnect();
     buy.classList.toggle('off', e.isIntersecting || e.boundingClientRect.top < 0);
   }).observe($('aside', v));
-  f.onsubmit = (e) => {
+  f.onsubmit = async (e) => {
     e.preventDefault();
     const { time, ...d } = Object.fromEntries(new FormData(f)),
       er = $('#v-err'),
@@ -292,31 +362,59 @@ export function space(v, id) {
       $('#' + bad[0]).focus();
       return;
     }
-    const ok = change((s) => {
-      s.requests.unshift({
-        id: 'r' + Date.now(),
-        prop: p.id,
-        ...d,
-        day: `${d.day}, ${time}`,
-        by: 'WhatsApp',
-        at: iso(),
-        status: 'new',
-      });
-      happened(s, 'day', `${d.name.slice(0, 40)} asked to visit`, p.id);
+    const sent = await post(f, {
+      kind: 'visit',
+      space: p.id,
+      name: d.name,
+      company: d.company,
+      phone: d.phone,
+      day: `${d.day}, ${time}`,
+      more: {},
     });
+    // the sample portals in this browser show it too
+    const ok =
+      !samples() ||
+      change((s) => {
+        s.requests.unshift({
+          id: 'r' + Date.now(),
+          prop: p.id,
+          ...d,
+          day: `${d.day}, ${time}`,
+          by: 'WhatsApp',
+          at: iso(),
+          status: 'new',
+        });
+        happened(s, 'day', `${d.name.slice(0, 40)} asked to visit`, p.id);
+      });
     clear();
     const t = `Hello Halisi, I would like to view ${title(p)} (${p.id}). ${d.name}, ${d.company}, ${d.phone}. Best time: ${d.day}, ${time}.`;
-    f.outerHTML = `<div class="panel" id="v-done" tabindex="-1"><h2 style="font-size:26px">One last step, ${esc(d.name.split(' ')[0])}</h2><p style="margin:12px 0 20px">Send the request to our team on WhatsApp. Your details are already filled in.</p><a class="btn" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a>${ok ? '' : '<p style="margin-top:14px">This browser is full, so the request is not saved here. WhatsApp still works.</p>'}</div>`;
+    f.outerHTML = `<div class="panel" id="v-done" tabindex="-1"><h2 style="font-size:26px">${sent ? 'We have it' : 'One last step'}, ${esc(d.name.split(' ')[0])}</h2><p style="margin:12px 0 20px">${sent ? 'We call you to confirm the day. For a faster answer, send it on WhatsApp too.' : 'Send the request to our team on WhatsApp. Your details are already filled in.'}</p><a class="btn ${sent ? 'q' : ''}" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a>${ok ? '' : '<p style="margin-top:14px">This browser is full, so the request is not saved here. WhatsApp still works.</p>'}</div>`;
     $('#v-done').focus();
   };
 }
 
+// sends a request to our own inbox. False when it did not get there, and then WhatsApp carries it
+export async function post(f, d) {
+  const b = $('button.btn:not([type=button])', f),
+    was = b.textContent;
+  b.disabled = true;
+  b.textContent = 'Sending';
+  const sent = await ask({ space: null, company: '', day: '', ...d }).catch(() => false);
+  b.disabled = false;
+  b.textContent = was;
+  return sent;
+}
 export function saved(v) {
   const l = state()
     .saved.map(prop)
     .filter((p) => p && fresh(p));
   if (!l.length) {
     v.innerHTML = `<div class="empty"><h1 style="font-size:48px">Nothing saved yet</h1><p style="margin-top:14px">Save two or three spaces and compare them here, side by side.</p><a class="btn" href="#find">Find a space</a></div>`;
+    return;
+  }
+  // one space has nothing beside it yet, so it is shown the way it looks in the list
+  if (l.length === 1) {
+    v.innerHTML = `<div class="top"><h1>Saved</h1></div><div class="grid one-s">${card(l[0])}<div class="next-s"><h2>Save one more, and compare.</h2><p>Rent, size, power and parking, side by side.</p><a class="btn" href="#find">Find another space</a></div></div>`;
     return;
   }
   const best = (f, lo) => (l.length > 1 ? (lo ? Math.min : Math.max)(...l.map(f)) : NaN),
@@ -331,7 +429,7 @@ export function saved(v) {
       ['Available', freeText],
       ['Last visit', (p) => short(p.checks.visit)],
     ];
-  v.innerHTML = `<div class="top"><h1>${l.length > 1 ? 'Side by side' : 'Saved'}</h1><p class="mute">The best figure in each row is in violet.</p></div>${l.length > 3 ? `<p class="mute swipe">Swipe the table to see all ${l.length}.</p>` : ''}<div class="cmpbox"><table class="cmp" style="--n:${l.length};--k:${l.length > 3 ? 2.35 : l.length}"><thead><tr><th scope="col"></th>${l.map((p) => `<th scope="col"><a href="#space-${p.id}">${pic(p.photos[0], '30vw') || none}<span>${esc(title(p))}</span></a><button class="link" data-save="${p.id}" aria-pressed="true">Remove</button></th>`).join('')}</tr></thead><tbody>${R.map(([n, t, val, lo]) => `<tr><th scope="row">${n}</th>${l.map((p) => `<td class="${val && val(p) === best(val, lo) ? 'best' : ''}">${esc(t(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  v.innerHTML = `<div class="top"><h1>Side by side</h1><p class="mute">The best figure in each row is in violet.</p></div>${l.length > 3 ? `<p class="mute swipe">Swipe the table to see all ${l.length}.</p>` : ''}<div class="cmpbox"><table class="cmp" style="--n:${l.length};--k:${l.length > 3 ? 2.35 : l.length}"><thead><tr><th scope="col"></th>${l.map((p) => `<th scope="col"><a href="#space-${p.id}">${pic(p.photos[0], '30vw') || none}<span>${esc(title(p))}</span></a><button class="link" data-save="${p.id}" aria-pressed="true">Remove</button></th>`).join('')}</tr></thead><tbody>${R.map(([n, t, val, lo]) => `<tr><th scope="row">${n}</th>${l.map((p) => `<td class="${val && val(p) === best(val, lo) ? 'best' : ''}">${esc(t(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export function shortlist(v) {
@@ -342,10 +440,10 @@ export function shortlist(v) {
    .map((a) => `<option>${a}</option>`)
    .join(
      '',
-   )}</select></div><div><label for="q-max">Most you will pay a month</label><input id="q-max" name="max" inputmode="numeric" placeholder="KSh"></div></div><div><label for="q-need">Anything it must have</label><textarea id="q-need" name="need" rows="3" maxlength="400"></textarea></div><div class="two"><div><label for="q-name">Your name and company</label><input id="q-name" name="name" required maxlength="120"></div><div><label for="q-ph">Phone</label><input id="q-ph" name="phone" type="tel" required></div></div><p id="q-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn" style="justify-self:start">Continue on WhatsApp</button></form></div><div class="side">${pic('office-c', '50vw')}</div></div>`;
+   )}</select></div><div><label for="q-max">Most you will pay a month</label><input id="q-max" name="max" inputmode="numeric" placeholder="KSh"></div></div><div><label for="q-need">Anything it must have</label><textarea id="q-need" name="need" rows="3" maxlength="400"></textarea></div><div class="two"><div><label for="q-name">Your name and company</label><input id="q-name" name="name" required maxlength="120"></div><div><label for="q-ph">Phone</label><input id="q-ph" name="phone" type="tel" required></div></div><p id="q-err" role="alert" style="color:var(--owe);font-weight:600" hidden></p><button class="btn" style="justify-self:start">Send to Halisi</button></form></div><div class="side">${pic('office-c', '50vw')}</div></div>`;
   const f = $('#sl'),
     clear = draft(f);
-  f.onsubmit = (e) => {
+  f.onsubmit = async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)),
       er = $('#q-err'),
@@ -360,23 +458,37 @@ export function shortlist(v) {
       $('#' + b[0]).focus();
       return;
     }
-    change((s) =>
-      s.requests.unshift({
-        id: 'r' + Date.now(),
-        prop: '',
-        company: 'Private shortlist',
+    const n = (x) => Number(String(x).replace(/[^\d]/g, '')) || undefined,
+      sent = await post(f, {
+        kind: 'need',
         name: d.name,
         phone: d.phone,
-        by: 'WhatsApp',
-        day: [d.type, d.size && d.size + ' sq ft', d.area, d.max && 'up to KSh ' + d.max]
-          .filter(Boolean)
-          .join(', '),
-        at: iso(),
-        status: 'new',
-      }),
-    );
+        more: {
+          type: d.type,
+          area: d.area,
+          size: n(d.size),
+          max: n(d.max),
+          need: d.need.trim() || undefined,
+        },
+      });
+    if (samples())
+      change((s) =>
+        s.requests.unshift({
+          id: 'r' + Date.now(),
+          prop: '',
+          company: 'Private shortlist',
+          name: d.name,
+          phone: d.phone,
+          by: 'WhatsApp',
+          day: [d.type, d.size && d.size + ' sq ft', d.area, d.max && 'up to KSh ' + d.max]
+            .filter(Boolean)
+            .join(', '),
+          at: iso(),
+          status: 'new',
+        }),
+      );
     clear();
-    f.outerHTML = `<div class="panel" id="q-done" tabindex="-1"><h2 style="font-size:28px">Your request is ready</h2><p style="margin:12px 0 20px">Send it on WhatsApp and our team starts looking.</p><a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I need a private shortlist. ${d.type}${d.size ? ', ' + d.size + ' sq ft' : ''}, ${d.area}${d.max ? ', up to KSh ' + d.max + ' a month' : ''}. ${d.need} ${d.name}, ${d.phone}`)}">Send on WhatsApp</a></div>`;
+    f.outerHTML = `<div class="panel" id="q-done" tabindex="-1"><h2 style="font-size:28px">${sent ? 'We have it' : 'Your request is ready'}</h2><p style="margin:12px 0 20px">${sent ? 'Our team starts looking, and calls you when something fits. You can send it on WhatsApp too.' : 'Send it on WhatsApp and our team starts looking.'}</p><a class="btn ${sent ? 'q' : ''}" target="_blank" rel="noopener" href="${wa(`Hello Halisi, I need a private shortlist. ${d.type}${d.size ? ', ' + d.size + ' sq ft' : ''}, ${d.area}${d.max ? ', up to KSh ' + d.max + ' a month' : ''}. ${d.need} ${d.name}, ${d.phone}`)}">Send on WhatsApp</a></div>`;
     $('#q-done').focus();
   };
 }

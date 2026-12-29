@@ -76,7 +76,7 @@ async function held() {
       'Renewed on each visit',
     ],
     ...(local('halisi.staff')
-      ? [['staff', 'Your sign-in, for the Halisi team', 'On this device', 'Kept until you sign out']]
+      ? [['staff', 'Your sign-in to Halisi', 'On this device', 'Kept until you sign out']]
       : []),
     [
       'copy',
@@ -145,14 +145,16 @@ export function privacy(v) {
     v,
     'privacy',
     'Your details are yours.',
-    'What you type stays in your browser until you choose to send it to us on WhatsApp. This page says what we then do with it.',
+    'You tell us only what we need to show you a space or to list yours. This page says what we do with it.',
     [
       ['Who we are', p(`Halisi Spaces is run by Vora, in Kenya. For anything about your data, use ${talk}.`)],
       [
         'What we ask for',
         ul(
           '<b>To see a space:</b> your name, phone, company if you have one, and what you need.',
-          '<b>To list a space:</b> your name and phone, the details and photos of the space, and later the papers that show you may let it.',
+          '<b>To list a space:</b> your name and phone, the details and photos of the space, and later the papers that show you may let it: ID, title deed, KRA PIN and, for a company, its CR12.',
+          '<b>With a sign-in, as an owner:</b> your email, your signature on an agreement, and your answers to visits and offers.',
+          '<b>Counted, without you in it:</b> how often a space is opened and which places people search for. We do not store who did.',
           '<b>By itself:</b> the companies that host this site and its list of spaces, Vercel and Supabase, may log your internet address and browser for a while, to keep it safe and running.',
         ),
       ],
@@ -168,7 +170,7 @@ export function privacy(v) {
       [
         'Who sees them',
         p(
-          'Our own team. When you ask for a viewing, the owner learns who is coming. When you list a space, your phone, ID and title never show on the site. We keep the owner’s name and phone in our own database, run for us by Supabase in Germany, and only our team can open it. We may also show them to an advocate or an authority where the law requires it.',
+          'Our own team. When you ask for a viewing, the owner learns who is coming. When you list a space, your phone, ID and title never show on the site. Requests, names, phones and owners’ papers are kept in our own database, run for us by Supabase in Germany. An owner sees only their own spaces and papers. The people on our team see what their work needs. We may also show them to an advocate or an authority where the law requires it.',
         ),
       ],
       [
@@ -194,7 +196,7 @@ export function privacy(v) {
       [
         'Delete it here',
         p(
-          'This clears everything Halisi has stored in this browser. What you already sent us on WhatsApp is not touched, so ask us for that.',
+          'This clears everything Halisi has stored in this browser. What you already sent us is not touched, so ask us for that.',
         ) + '<button type="button" class="btn" id="wipe">Delete my data and start again</button>',
       ],
     ],

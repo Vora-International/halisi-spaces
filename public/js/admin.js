@@ -1,5 +1,8 @@
 // The admin portal: everything that is happening, in one place.
-// Now (map and live list), checks, viewings, papers, numbers.
+// Now (map and live list), checks, viewings, papers, numbers, people.
+import { enter, foot, me, onRefresh, refresh, sample, settled } from './live.js';
+import { call, patch } from './db.js';
+import { getFile } from './files.js';
 import {
   state,
   change,
@@ -13,8 +16,10 @@ import {
   happened,
   AREAS,
   STAFF,
+  uid,
+  isLive,
 } from './store.js';
-import { $, $$, esc, toast, wa } from './ui.js';
+import { $, $$, esc, toast, wa, phoneOk } from './ui.js';
 import { pic, title } from './card.js';
 import { spot, MAP, CREDIT, face } from './map.js';
 import { page, pdf, make, freeze } from './paper.js';
@@ -24,7 +29,22 @@ const { A, I, row, act, what, thumb, leaf, when, nothing, face1, staffName } = P
 const ids = () => state().props.map((p) => p.id),
   col = (k) => state().props.filter((p) => p.stage === k),
   due = () => state().props.filter((p) => p.stage === 'live' && !p.off && !fresh(p)),
-  waiting = () => state().requests.filter((r) => r.status === 'new');
+  asks = (kind) => state().requests.filter((r) => (r.kind || 'visit') === kind),
+  waiting = () => asks('visit').filter((r) => r.status === 'new'),
+  // a visitor's words for what they asked
+  about = (r) => {
+    const m = r.more || {};
+    return (
+      [
+        m.type,
+        m.size && `${Number(m.size).toLocaleString('en-KE')} sq ft`,
+        m.area,
+        (m.max || m.rent) && ksh(m.max || m.rent),
+      ]
+        .filter(Boolean)
+        .join(', ') || r.day
+    );
+  };
 const sheet = (h, a) => {
   const d = P.sheet(h, a);
   d.addEventListener('acted', () => show(true));
@@ -54,7 +74,28 @@ const todo = () => [
         what(a.prop),
       ),
     ),
-  ...waiting().map((r) => row('req', r.id, leaf(r), `${esc(r.name)} wants to visit`, what(r.prop))),
+  ...waiting().map((r) =>
+    row(
+      'req',
+      r.id,
+      leaf(r),
+      `${esc(r.name)} wants to visit`,
+      r.prop ? what(r.prop) : esc(r.about || r.company),
+    ),
+  ),
+  ...['list', 'need'].flatMap((k) =>
+    asks(k)
+      .filter((r) => r.status === 'new')
+      .map((r) =>
+        row(
+          'req',
+          r.id,
+          `<span class="th doc">${I(k === 'list' ? A.build : A.eye)}</span>`,
+          `${esc(r.name)} ${k === 'list' ? 'has a space to list' : 'is looking for a space'}`,
+          esc(about(r)),
+        ),
+      ),
+  ),
   ...col('docs').map((p) => row('sp', p.id, thumb(p), NEXT.docs, what(p.id))),
   ...col('search')
     .filter((p) => p.approved)
@@ -91,15 +132,21 @@ const V = {
       t = todo(),
       seen = {};
     return `<div class="nowg"><section class="mapc" aria-label="Every space on the map"><div class="mapin">${MAP}${s.props
+      .filter((p) => AREAS[p.area])
       .map((p) => {
         // spaces in the same area stand side by side
         const k = (seen[p.area] = (seen[p.area] || 0) + 1),
           [x, y] = spot(AREAS[p.area]);
         return `<button class="mp ${p.stage === 'live' && fresh(p) ? 'live' : p.stage}" data-sp="${p.id}" style="left:${x}%;top:${y}%;--k:${k - 1}" aria-label="${what(p.id)}, ${p.stage === 'live' ? 'live' : 'being checked'}">${face(p)}</button>`;
       })
-      .join(
-        '',
-      )}</div>${CREDIT}<dl class="glassc"><div><dd>${COLS[3][2]().length}</dd><dt>live</dt></div><div><dd>${s.props.filter((p) => ['docs', 'search', 'visit'].includes(p.stage)).length}</dd><dt>being checked</dt></div><div><dd>${waiting().length}</dd><dt>to answer</dt></div></dl></section>
+      .join('')}</div>${CREDIT}<dl class="glassc">${[
+      [COLS[3][2]().length, 'live'],
+      [s.props.filter((p) => ['docs', 'search', 'visit'].includes(p.stage)).length, 'being checked'],
+      [waiting().length, 'to answer'],
+    ]
+      .filter(([n]) => n)
+      .map(([n, t]) => `<div><dd>${n}</dd><dt>${t}</dt></div>`)
+      .join('')}</dl></section>
 <aside><h2>For you${t.length ? `<small>${t.length}</small>` : ''}</h2>${t.length ? `<div class="card-l">${t.join('')}</div>` : nothing('Nothing waits for you.')}<h2>Happening now</h2><ol class="feed card-l">${feed() || '<li>Quiet so far.</li>'}</ol></aside></div>`;
   },
   checks() {
@@ -112,7 +159,8 @@ const V = {
     )}</div>${bad.length ? `<h2>Did not pass</h2><div class="card-l">${bad.map((p) => row('sp', p.id, thumb(p), what(p.id), esc(p.note || ''))).join('')}</div>` : ''}`;
   },
   viewings() {
-    const l = state().requests,
+    const l = asks('visit'),
+      other = [...asks('list'), ...asks('need')],
       a = waiting(),
       b = l.filter((r) => r.status !== 'new'),
       one = (r) =>
@@ -121,10 +169,10 @@ const V = {
           r.id,
           leaf(r),
           `${esc(r.name)}, ${esc(r.company)}`,
-          `${what(r.prop)}. ${when(r).split(', ').pop()}`,
+          `${r.prop ? what(r.prop) : esc(r.about)}. ${when(r).split(', ').pop()}`,
           `${face1(r.staff)}<i class="st ${r.status}">${P.WORD[r.status]}</i>`,
         );
-    return `<h1>Viewings</h1>${a.length ? `<h2>To answer<small>${a.length}</small></h2><div class="card-l">${a.map(one).join('')}</div>` : ''}${b.length ? `<h2>Answered</h2><div class="card-l">${b.map(one).join('')}</div>` : ''}${l.length ? '' : nothing('Nobody has asked yet.')}`;
+    return `<h1>Viewings</h1>${a.length ? `<h2>To answer<small>${a.length}</small></h2><div class="card-l">${a.map(one).join('')}</div>` : ''}${b.length ? `<h2>Answered</h2><div class="card-l">${b.map(one).join('')}</div>` : ''}${l.length ? '' : nothing('Nobody has asked yet.')}${other.length ? `<h2>Other requests</h2><div class="card-l">${other.map((r) => row('req', r.id, `<span class="th doc">${I(r.kind === 'list' ? A.build : A.eye)}</span>`, `${esc(r.name)}, ${r.kind === 'list' ? 'has a space' : 'needs a space'}`, esc(about(r)), `<i class="st ${r.status}">${r.status === 'new' ? 'To answer' : 'Answered'}</i>`)).join('')}</div>` : ''}`;
   },
   papers() {
     return `<h1>Papers</h1><h2>Agreements</h2><div class="sheets"><button class="pg new" data-send><span class="mini">${I(A.plus)}</span><span class="ptx"><b>Send an agreement</b><span>Fill in what you agreed. The terms are already set.</span></span></button>${state()
@@ -136,7 +184,8 @@ const V = {
   },
   numbers() {
     const n = P.perDay(14, ids()),
-      r = state().requests,
+      r = asks('visit'),
+      find = state().searches || [],
       l = state()
         .props.map((p) => [p, P.sum(P.perDay(14, [p.id]))])
         .filter((x) => x[1])
@@ -146,7 +195,7 @@ const V = {
       ['opened', P.sum(n)],
       ['asked to visit', r.length],
       ['came', r.filter((x) => x.status === 'done').length],
-    ])}<h2>Most opened</h2><div class="card-l rank">${l.map(([p, k]) => `<button class="row" data-sp="${p.id}">${thumb(p)}<span class="tx"><b>${what(p.id)}</b><i style="--w:${((k / top) * 100).toFixed(0)}%"></i></span><b>${k}</b></button>`).join('')}</div><h2>The team</h2><div class="card-l">${STAFF.map(([k, m]) => `<div class="row">${face1(k)}<span class="tx"><b>${esc(m)}</b><span>${state().props.filter((p) => p.staff === k && (p.stage === 'visit' || (p.stage === 'live' && !p.off && !fresh(p)))).length} spaces to check, ${r.filter((x) => x.staff === k && ['new', 'yes'].includes(x.status)).length} viewings to host</span></span></div>`).join('')}</div>`;
+    ])}<h2>Most opened</h2><div class="card-l rank">${l.map(([p, k]) => `<button class="row" data-sp="${p.id}">${thumb(p)}<span class="tx"><b>${what(p.id)}</b><i style="--w:${((k / top) * 100).toFixed(0)}%"></i></span><b>${k}</b></button>`).join('')}</div>${find.length ? `<h2>What people search for, 30 days</h2><div class="card-l rank">${find.map((x) => `<div class="row"><span class="tx"><b>${esc([{ Office: 'Offices', Godown: 'Godowns', Shop: 'Shops' }[x.type] || (x.area ? 'Any space' : 'Everything'), x.area].filter(Boolean).join(', '))}</b><i style="--w:${((x.n / find[0].n) * 100).toFixed(0)}%"></i></span><b>${x.n}</b></div>`).join('')}</div>` : ''}<h2>The team</h2><div class="card-l">${STAFF.map(([k, m]) => `<div class="row">${face1(k)}<span class="tx"><b>${esc(m)}</b><span>${state().props.filter((p) => p.staff === k && (p.stage === 'visit' || (p.stage === 'live' && !p.off && !fresh(p)))).length} spaces to check, ${r.filter((x) => x.staff === k && ['new', 'yes'].includes(x.status)).length} viewings to host</span></span></div>`).join('')}</div>`;
   },
 };
 const line = (l) =>
@@ -170,7 +219,7 @@ const OPEN = {
       fail = `<details class="fail"><summary>It did not pass</summary><div class="fields"><label for="why">What was wrong</label><textarea id="why" rows="2" maxlength="200"></textarea>${act('fail', 'Take it off', 1)}</div></details>`,
       body = {
         docs: () =>
-          `<h3>Do these match?</h3>${['The ID and the title deed', 'The KRA PIN', 'The company record, if there is one'].map((t, i) => `<label class="check" for="d${i}"><input type="checkbox" id="d${i}">${t}</label>`).join('')}<div class="acts">${act('pass', 'Papers match')}</div>${fail}`,
+          `${papersOf(p)}<h3>Do these match?</h3>${['The ID and the title deed', 'The KRA PIN', 'The company record, if there is one'].map((t, i) => `<label class="check" for="d${i}"><input type="checkbox" id="d${i}">${t}</label>`).join('')}<div class="acts">${act('pass', 'Papers match')}</div>${fail}`,
         search: () =>
           p.approved
             ? `<p class="lead">The owner approved it. Read the result on Ardhisasa.</p><div class="acts">${act('pass', 'Title is clean')}</div>${fail}`
@@ -187,10 +236,11 @@ const OPEN = {
         [
           ['Size', p.size.toLocaleString('en-KE') + ' sq ft'],
           ['Rent a month', ksh(p.rent)],
-          ['Opened, 14 days', P.sum(P.perDay(14, [p.id]))],
+          ...(P.sum(P.perDay(14, [p.id])) ? [['Opened, 14 days', P.sum(P.perDay(14, [p.id]))]] : []),
           ['Number', p.id],
+          ...(isLive() ? [['Owner', esc(p.who || 'Nobody yet')]] : []),
         ],
-      )}${p.note && k !== 'failed' ? `<p class="lead">${esc(p.note)}</p>` : ''}${body()}`,
+      )}${isLive() ? `<p class="two-l">${p.call ? `<a class="link" href="tel:${esc(p.call.replace(/[^\d+]/g, ''))}">Call the owner</a>` : ''}<button class="link" data-act="own" data-stay>${p.owner ? 'Change the owner' : 'Set the owner'}</button><a class="link" href="/manage#${p.id}">Edit details and photos</a></p><div id="own" class="fields" hidden></div>` : ''}${p.note && k !== 'failed' ? `<p class="lead">${esc(p.note)}</p>` : ''}${body()}`,
       {
         pass(b, d) {
           if (k === 'docs' && $$('.check input', d).some((c) => !c.checked)) {
@@ -219,7 +269,11 @@ const OPEN = {
           });
           toast('Taken off. The owner sees why.');
         },
-        give: (b, d) => assign(d, () => p, id, 'goes to check'),
+        give: (b, d) => assign(d, () => prop(id), id, 'goes to check'),
+        own(b, d) {
+          pickOwner(d, id);
+        },
+        file: (b) => openPaper(b),
         offer(b, d) {
           d.close();
           offerFor(p);
@@ -232,22 +286,23 @@ const OPEN = {
     const r = state().requests.find((x) => x.id === id),
       set = (v, t) => () => {
         change((s) => {
-          r.status = v;
+          s.requests.find((x) => x.id === id).status = v;
           happened(s, 'day', `${r.name}: ${P.WORD[v].toLowerCase()}`, r.prop);
         });
         toast(t);
       };
+    if (r.kind === 'list' || r.kind === 'need') return other(r, set);
     sheet(
       `<div class="s-top">${leaf(r)}<div><h2 id="dh">${esc(r.name)}</h2><p>${esc(r.company)}</p></div></div>${line(
         [
-          ['Space', what(r.prop)],
+          ['Space', r.prop ? what(r.prop) : esc(r.about || 'Not one of ours')],
           ['Day', when(r)],
           ['Asked', nice(r.at)],
           ['Now', P.WORD[r.status]],
         ],
       )}${r.phone ? `<p class="two-l"><a class="link" href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">Call ${esc(r.phone)}</a></p>` : ''}${['new', 'yes'].includes(r.status) ? P.pickStaff(r.staff) : ''}<div class="acts">${['new', 'yes'].includes(r.status) ? act('give', 'Save who goes') : ''}${r.status === 'new' ? act('yes', 'Confirm the day', 1) : ''}${r.status === 'yes' ? act('done', 'They came', 1) : ''}${['done', 'no', 'missed'].includes(r.status) ? act('new', 'Open again', 1) : ''}</div>`,
       {
-        give: (b, d) => assign(d, () => r, r.prop, 'hosts a viewing'),
+        give: (b, d) => assign(d, () => state().requests.find((x) => x.id === id), r.prop, 'hosts a viewing'),
         yes: set('yes', 'Confirmed.'),
         done: set('done', 'Noted.'),
         new: set('new', 'Open again.'),
@@ -325,7 +380,7 @@ const OPEN = {
         const name = $('#n-k', d).value,
           id = $('#n-p', d).value;
         return {
-          id: 'a' + Date.now(),
+          id: uid(),
           prop: id,
           name,
           by: 'Halisi',
@@ -344,7 +399,12 @@ const OPEN = {
 };
 function offerFor(p) {
   sheet(
-    `<h2 id="dh">Pass on an offer</h2><p class="lead">For ${what(p.id)}. The owner says yes or no in their portal.</p><div class="two" style="margin-top:20px"><div><label for="o-r">Rent a month, KSh</label><input id="o-r" inputmode="numeric" value="${p.rent}"></div><div><label for="o-y">Years</label><input id="o-y" inputmode="numeric" value="3"></div></div><div class="acts">${act('go', 'Send to the owner')}</div>`,
+    `<h2 id="dh">Pass on an offer</h2><p class="lead">For ${what(p.id)}. The owner says yes or no in their portal.</p><div class="two" style="margin-top:20px"><div><label for="o-r">Rent a month, KSh</label><input id="o-r" inputmode="numeric" value="${p.rent}"></div><div><label for="o-y">Years</label><input id="o-y" inputmode="numeric" value="3"></div></div><div style="margin-top:16px"><label for="o-w">Who offers it</label><select id="o-w"><option value="">Someone else</option>${asks(
+      'visit',
+    )
+      .filter((r) => r.prop === p.id)
+      .map((r) => `<option value="${r.id}">${esc(r.name)}, ${esc(r.company)}</option>`)
+      .join('')}</select></div><div class="acts">${act('go', 'Send to the owner')}</div>`,
     {
       go(b, d) {
         const r = +$('#o-r', d).value.replace(/\D/g, ''),
@@ -354,7 +414,14 @@ function offerFor(p) {
           return false;
         }
         change((s) => {
-          s.offer = { prop: p.id, rent: r, years: y, status: 'open' };
+          s.offers.unshift({
+            id: uid(),
+            prop: p.id,
+            rent: r,
+            years: y,
+            status: 'open',
+            by: $('#o-w', d).value || null,
+          });
           happened(s, 'offer', 'An offer went to the owner', p.id);
         });
         toast('Sent to the owner.');
@@ -362,8 +429,179 @@ function offerFor(p) {
     },
   );
 }
+// the papers an owner sent, ready to open beside the three questions
+const papersOf = (p) => {
+  if (!isLive()) return '';
+  const l = state().files.filter((f) => f.owner === p.owner);
+  return l.length
+    ? `<h3>What the owner sent</h3><div class="card-l">${l.map((f) => `<button class="row" data-act="file" data-stay data-id="${f.id}" data-of="${f.owner}"><span class="th doc">${I(A.paper)}</span><span class="tx"><b>${esc(f.kind)}</b><span>${esc(f.name)}, ${short(f.at)}</span></span>${I(A.go)}</button>`).join('')}</div>`
+    : `<p class="lead">${p.owner ? 'The owner has not added any papers yet.' : 'Set the owner first, so they can send their papers.'}</p>`;
+};
+async function openPaper(b) {
+  const f = state().files.find((x) => x.id === b.dataset.id);
+  b.disabled = true;
+  try {
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(await getFile(f.id, f.owner));
+    l.download = f.name;
+    l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 60000);
+  } catch (x) {
+    toast('We could not open it. ' + x.message);
+  }
+  b.disabled = false;
+}
+function pickOwner(d, id) {
+  const box = $('#own', d),
+    p = prop(id);
+  box.hidden = false;
+  box.innerHTML = `<div><label for="ow">Owner</label><select id="ow"><option value="">Nobody</option>${state()
+    .people.map(
+      (o) =>
+        `<option value="${o.id}" ${o.id === p.owner ? 'selected' : ''}>${esc(o.name || o.email || o.phone)}</option>`,
+    )
+    .join('')}</select></div><p class="hint">Not in the list? Add them under People first.</p>`;
+  $('#ow', box).focus();
+  $('#ow', box).onchange = async (e) => {
+    try {
+      await patch('space_work', 'space_id', id, { owner_id: e.target.value || null });
+      toast('Saved.');
+      d.close();
+      refresh(true);
+    } catch (x) {
+      toast('Not saved. ' + x.message);
+    }
+  };
+}
+// somebody wants to list a space, or is looking for one
+function other(r, set) {
+  const m = r.more || {},
+    list = r.kind === 'list';
+  sheet(
+    `<h2 id="dh">${esc(r.name)}</h2><p class="lead">${list ? 'Has a space to list.' : 'Is looking for a space.'}</p>${line(
+      [
+        ['Kind', m.type],
+        [list ? 'Where' : 'Where they want it', m.area],
+        ['Size', m.size && Number(m.size).toLocaleString('en-KE') + ' sq ft'],
+        ['Rent a month', m.rent && ksh(m.rent)],
+        ['Most they pay', m.max && ksh(m.max)],
+        ['Power', m.power],
+        ['Must have', m.need],
+        ['Photos to send', m.photos],
+        ['Asked', nice(r.at)],
+      ]
+        .filter((x) => x[1])
+        .map(([a, b]) => [a, esc(b)]),
+    )}<p class="two-l"><a class="link" href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">Call ${esc(r.phone)}</a><a class="link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.phone.replace(/\D/g, ''))}">WhatsApp</a></p><div class="acts">${list && !r.prop ? '<button class="btn" data-act="take" data-stay>Add this space</button>' : ''}${r.status === 'new' ? act('done', 'Answered', list && !r.prop) : act('new', 'Open again', 1)}</div>`,
+    {
+      done: set('done', 'Noted.'),
+      new: set('new', 'Open again.'),
+      async take(b, d) {
+        b.disabled = true;
+        try {
+          await settled();
+          await call('take_listing', { req: r.id });
+          d.close();
+          lane = 'docs';
+          await refresh(true);
+          toast('Added. It waits under Checks, Papers. Now send the owner their link under People.');
+        } catch (x) {
+          b.disabled = false;
+          toast('Not added. ' + x.message);
+        }
+      },
+    },
+  );
+}
+// ---------- people: owners and the team, and the private link each one gets ----------
+const PAGE = { owner: '/owner', admin: '/admin', team: '/team' };
+V.people = () => {
+  const s = state(),
+    one = (kind, x, id) =>
+      row(
+        'who',
+        `${kind}:${id}`,
+        `<span class="who1">${esc((x.name || x.email || '?').trim()[0].toUpperCase())}</span>`,
+        esc(x.name || x.email || x.phone),
+        esc([x.name && x.email, x.phone].filter(Boolean).join(', ') || 'No email yet'),
+        `<i class="st ${x.in ? 'yes' : 'new'}">${x.in ? 'Can sign in' : 'No sign-in yet'}</i>`,
+      );
+  return `<h1>People</h1><h2>Owners</h2>${s.people?.length ? `<div class="card-l">${s.people.map((o) => one('owner', o, o.id)).join('')}</div>` : nothing('No owners yet.')}<button class="btn s" data-who="owner:">Add an owner</button><h2>The team</h2><div class="card-l">${(s.crew?.length ? s.crew : STAFF.map(([, n]) => ({ name: n, in: true }))).map((x) => one(x.role || 'team', x, x.email)).join('')}</div><button class="btn s" data-who="team:">Add someone</button>`;
+};
+OPEN.who = (key) => {
+  if (!isLive()) return toast('In the sample there are no real people to add.');
+  const [kind, id] = key.split(/:(.*)/),
+    owner = kind === 'owner',
+    x = (owner ? state().people.find((o) => o.id === id) : state().crew.find((c) => c.email === id)) || {},
+    self = !owner && x.email === me.email,
+    d = sheet(
+      `<h2 id="dh">${esc(x.name || x.email || (owner ? 'Add an owner' : 'Add someone'))}</h2><form class="fields" id="wf" novalidate><div><label for="w-n">Name</label><input id="w-n" maxlength="80" value="${esc(x.name || '')}"></div><div><label for="w-e">Email they sign in with</label><input id="w-e" type="email" autocapitalize="off" maxlength="120" value="${esc(x.email || '')}" ${!owner && id ? 'readonly' : ''}></div>${
+        owner
+          ? `<div><label for="w-p">Phone</label><input id="w-p" type="tel" placeholder="07.." maxlength="30" value="${esc(x.phone || '')}" ${id ? 'readonly' : ''}></div>`
+          : self
+            ? ''
+            : `<div><label for="w-r">What they do</label><select id="w-r"><option value="team">Visits spaces</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Runs everything, like you</option></select></div>`
+      }<p class="bad" role="alert" hidden></p><button class="btn">${id ? 'Make a sign-in link' : 'Add, and make their link'}</button>${id && !owner && !self ? '<button type="button" class="link" id="w-x">Take them off the team</button>' : ''}</form><div id="w-l" hidden></div>`,
+    ),
+    say = (t) => {
+      $('.bad', d).textContent = t;
+      $('.bad', d).hidden = !t;
+    };
+  if ($('#w-x', d))
+    $('#w-x', d).onclick = async (e) => {
+      if (!e.target.dataset.sure) {
+        e.target.dataset.sure = 1;
+        return (e.target.textContent = 'Take them off for good?');
+      }
+      try {
+        await call('remove_staff', { email: x.email });
+        d.close();
+        await refresh(true);
+        toast('Taken off. They cannot open anything now.');
+      } catch (y) {
+        say(y.message);
+      }
+    };
+  $('#wf', d).onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('#w-e', d).value.trim().toLowerCase(),
+      name = $('#w-n', d).value.trim(),
+      phone = $('#w-p', d)?.value.trim() || '',
+      role = owner ? 'owner' : self ? 'admin' : $('#w-r', d).value,
+      b = $('#wf .btn', d);
+    if (name.length < 2) return say('Please write their name.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return say('Please write their email.');
+    if (phone && !phoneOk(phone)) return say('The phone should look like 0712 345 678.');
+    say('');
+    b.disabled = true;
+    try {
+      const token = await call('invite', { kind: role, email, name, phone, owner: owner && id ? id : null }),
+        link = `${location.origin}${PAGE[role]}#join-${token}`,
+        tel = (x.phone || phone).replace(/\D/g, '').replace(/^0/, '254'),
+        text = `Hello ${name.split(' ')[0]}, this is your private link to Halisi. Open it and choose a password. It works once, for 7 days: ${link}`;
+      $('#wf', d).hidden = true;
+      $('#w-l', d).hidden = false;
+      $('#w-l', d).innerHTML =
+        `<p class="lead">This link is only for ${esc(name)}. It works once, for 7 days.</p><div class="fields"><input id="w-u" readonly aria-label="The link" value="${esc(link)}"></div><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(text)}">Send on WhatsApp</a><button class="btn q" id="w-c">Copy the link</button></div>`;
+      $('#w-c', d).onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          toast('Copied.');
+        } catch {
+          $('#w-u', d).select();
+          toast('Press and hold to copy it.');
+        }
+      };
+      // the list behind the sheet is renewed once the sheet is closed
+      d.addEventListener('close', () => refresh(true));
+    } catch (y) {
+      b.disabled = false;
+      say(y.message);
+    }
+  };
+};
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('#o button');
+  const b = e.target.closest('#o:not(.gate) button');
   if (!b) return;
   if (b.dataset.lane) {
     lane = b.dataset.lane;
@@ -373,7 +611,8 @@ document.addEventListener('click', (e) => {
   b.focus({ preventScroll: true });
   for (const k of Object.keys(OPEN)) if (k in b.dataset) return OPEN[k](b.dataset[k]);
 });
-freeze();
+await enter('admin');
+if (sample) freeze();
 const show = P.portal({
   name: 'Admin',
   tabs: {
@@ -382,16 +621,20 @@ const show = P.portal({
     viewings: ['Viewings', A.day, V.viewings],
     papers: ['Papers', A.paper, V.papers],
     numbers: ['Numbers', A.bars, V.numbers, () => P.plot(P.perDay(14, ids()))],
+    people: ['People', A.people, V.people],
   },
   dots: () => ({
+    now: asks('list')
+      .concat(asks('need'))
+      .some((r) => r.status === 'new'),
     papers: state().deals.some((a) => a.wait),
     checks: col('docs').length,
     viewings: waiting().length,
   }),
-  ask: `<a class="help" href="/team" aria-label="Open the team portal">${I('M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500')}<span>Team portal</span></a>`,
-  sample:
-    'Sample data on this device only. When accounts are set up, admins will sign in here and see every device.',
+  ask: `<a class="help" href="/team${sample ? '?sample' : ''}" aria-label="Open the team portal">${I('M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500')}<span>Team portal</span></a>`,
+  sample: foot('Sample data on this device only.'),
 });
 show();
+onRefresh(show);
 // what happens in another tab shows here by itself
-addEventListener('storage', () => setTimeout(() => !$('dialog') && show(true), 60));
+if (sample) addEventListener('storage', () => setTimeout(() => !$('dialog') && show(true), 60));

@@ -33,7 +33,7 @@ export class DbError extends Error {
     this.code = code;
   }
 }
-async function send(path, { method = 'GET', body, headers = {}, open } = {}) {
+async function send(path, { method = 'GET', body, headers = {}, open, file } = {}) {
   let r;
   try {
     r = await fetch('/db' + path, {
@@ -50,6 +50,7 @@ async function send(path, { method = 'GET', body, headers = {}, open } = {}) {
   } catch {
     throw new DbError('No connection. Check your internet and try again.');
   }
+  if (file && r.ok) return r.blob();
   const text = await r.text();
   let d = null;
   try {
@@ -92,11 +93,40 @@ export async function signIn(email, password) {
       open: true,
     }),
   );
-  if (!(await mine('/rest/v1/rpc/am_staff', { method: 'POST', body: {} }))) {
+  const who = await whoami();
+  if (!who.role) {
     await signOut();
-    throw new DbError('This account is not on the Halisi team list.', 403);
+    throw new DbError('This account is not on our list yet. Ask Halisi for your link.', 403);
   }
+  return who;
 }
+// a question or an order to one of the database's own functions
+export const call = (name, body = {}) => mine('/rest/v1/rpc/' + name, { method: 'POST', body });
+export const whoami = () => call('whoami');
+// what a visitor may do without signing in: ask us, and be counted
+export const ask = (d) => send('/rest/v1/rpc/ask', { method: 'POST', body: d, open: true });
+export const tell = (name, body) =>
+  send('/rest/v1/rpc/' + name, { method: 'POST', body, open: true }).catch(() => {});
+// opens a private link: the person picks a password, and that makes their sign-in
+export const join = (token, password) =>
+  send('/functions/v1/join', { method: 'POST', body: { token, password }, open: true });
+// admins write to the tables. The database checks that they are admins
+export const patch = (table, key, id, body) =>
+  mine(`/rest/v1/${table}?${key}=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body });
+export const insert = (table, body) =>
+  mine('/rest/v1/' + table, { method: 'POST', body, headers: { Prefer: 'return=minimal' } });
+export const remove = (table, id) =>
+  mine(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+// an owner's own papers: a closed box, one folder for each owner
+export const putPaper = (path, blob) =>
+  mine('/storage/v1/object/papers/' + path, {
+    method: 'POST',
+    body: blob,
+    headers: { 'Content-Type': blob.type },
+  });
+export const getPaper = (path) => mine('/storage/v1/object/authenticated/papers/' + path, { file: true });
+export const dropPaper = (path) =>
+  mine('/storage/v1/object/papers', { method: 'DELETE', body: { prefixes: [path] } });
 export async function signOut() {
   try {
     await send('/auth/v1/logout?scope=local', { method: 'POST' });
@@ -104,7 +134,7 @@ export async function signOut() {
   keep(null);
 }
 const COLS =
-  'id,type,area,size,rent,service,was,power,bays,parking,ceiling,free,allowed_use,tenure,about,photos,docs_on,search_on,visit_on,status';
+  'id,type,area,size,rent,service,was,power,bays,parking,ceiling,free,allowed_use,tenure,about,photos,docs_on,search_on,visit_on,status,step,closed,backup,water,internet,security,trucks,floor_load,lease,deposit,rise,vat';
 export const liveRows = () =>
   send(`/rest/v1/spaces?select=${COLS}&status=eq.live&order=visit_on.desc,id.desc`, { open: true });
 export const allRows = () =>

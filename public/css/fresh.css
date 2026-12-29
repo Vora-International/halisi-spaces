@@ -1439,3 +1439,12 @@
   font-weight: 600;
   letter-spacing: -0.03em;
 }
+
+/* the two short lines around the list go under each other when a phone is too narrow for both */
+.fnote {
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.fnote .link {
+  white-space: nowrap;
+}

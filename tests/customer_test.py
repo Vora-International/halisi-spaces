@@ -15,9 +15,9 @@ with sync_playwright() as p:
         g.on('pageerror',lambda e:ERR.append(str(e))); g.on('console',lambda m:m.type=='error' and ERR.append(m.text)); return c,g
     def go(g,h,t=250): g.evaluate(f"location.hash='#{h}'"); g.wait_for_timeout(t)
     tx=lambda g,s:g.locator(s).first.inner_text()
-    def own(g,t='today'): g.goto('about:blank'); g.goto(U+'owner#'+t); g.wait_for_timeout(500)
-    def adm(g,t='now'): g.goto('about:blank'); g.goto(U+'admin#'+t); g.wait_for_timeout(500)
-    def crew(g,t='today'): g.goto('about:blank'); g.goto(U+'team#'+t); g.wait_for_timeout(500)
+    def own(g,t='today'): g.goto('about:blank'); g.goto(U+'owner?sample#'+t); g.wait_for_timeout(500)
+    def adm(g,t='now'): g.goto('about:blank'); g.goto(U+'admin?sample#'+t); g.wait_for_timeout(500)
+    def crew(g,t='today'): g.goto('about:blank'); g.goto(U+'team?sample#'+t); g.wait_for_timeout(500)
     def pub(g,h): g.goto('about:blank'); g.goto(U+'#'+h); g.wait_for_timeout(500)
     def act(g,k): g.click(f'dialog [data-act="{k}"]'); g.wait_for_timeout(350)
     def seek(g,t): g.click('#seek [data-ask=area]'); g.wait_for_timeout(400); g.fill('#q-in',t); g.press('#q-in','Enter'); g.wait_for_timeout(600)
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     g.evaluate("document.querySelector('#now').scrollIntoView()"); g.wait_for_timeout(900); ok('back arrow is off at the start',g.is_disabled('[data-row="-1"]')); g.click('[data-row="1"]'); g.wait_for_timeout(900); ok('arrow moves the row of spaces',g.evaluate("document.querySelector('#feat').scrollLeft")>200 and g.is_enabled('[data-row="-1"]'))
     ok('no zero, no rent cards on the front page',g.locator('#home .calc, #home [data-rent]').count()==0 and '0' not in g.evaluate("[...document.querySelectorAll('#facts dd')].map(e=>e.textContent)"))
     g.evaluate("document.querySelector('#facts').scrollIntoView()"); g.wait_for_timeout(900); old=tx(g,'#pick'); g.click('#town button >> nth=2'); g.wait_for_timeout(300); new=tx(g,'#pick'); ok('map phone: tapping a pin changes the card',old!=new,new.replace('\n',' ')); g.click('#pick'); g.wait_for_timeout(700); ok('map phone: the card opens that space','#space-HS-' in g.url,g.url[-14:]); go(g,'home',700)
-    st=lambda y:(g.evaluate(f"scrollTo(0,innerHeight*{y})"),g.wait_for_timeout(1500),g.evaluate("getComputedStyle(document.querySelector('#ph1 .scr')).getPropertyValue('--t')"))[2]; q=[float(st(y)) for y in (.9,1.5,2.3)]; ok('phone goes through its three screens as you scroll',q==[0,1,2],q); ok('all three checks end ticked',g.locator('.s3 li.ok').count()==3)
+    SC="scrollTo(0,(document.querySelector('#open').offsetHeight-innerHeight)"; st=lambda y:(g.evaluate(f"{SC}*{y})"),g.wait_for_timeout(1500),g.evaluate("getComputedStyle(document.querySelector('#ph1 .scr')).getPropertyValue('--t')"))[2]; q=[float(st(y)) for y in (.375,.625,.96)]; ok('phone goes through its three screens as you scroll',q==[0,1,2],q); ok('all three checks end ticked',g.locator('.s3 li.ok').count()==3)
     for h in ('home','about','list','find','privacy','terms','cookies','shortlist'):
         go(g,h,500); t=g.inner_text('body').lower(); w=[x for x in ('fee','commission','one month','half for','per cent','no tenant','pay once') if __import__('re').search(r'\b'+x+r'\b',t)]; ok(f'#{h}: no fee, share or terms are stated',not w,w or '')
     ok('the site never links to the owner portal',g.evaluate("[...document.querySelectorAll('a')].every(a=>!/owner/.test(a.href))")); go(g,'home',700)

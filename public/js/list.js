@@ -1,10 +1,11 @@
 // Ask to be listed: four short steps. The building is drawn to the size you give, and the card fills in as you type.
-import { AREAS, change, happened, iso, ksh, prop } from './store.js';
+import { AREAS, change, happened, iso, ksh, prop, samples } from './store.js';
 import { $, $$, esc, wa, phoneOk, draft, toast } from './ui.js';
 import { pic } from './card.js';
+import { post } from './pages.js';
 import { built, kind } from './built.js';
 const num = (s) => Number(String(s).replace(/[^\d.]/g, '')) || 0;
-const STOCK = { Office: 'office-c', Godown: 'godown-a', Shop: 'shop' };
+const STOCK = { Office: 'office-a', Godown: 'godown-a', Shop: 'shop' };
 // the slider moves in even steps from 100 to 50,000 sq ft
 const toSize = (v) => {
     const n = 100 * 500 ** (v / 100);
@@ -213,13 +214,27 @@ export function list(v) {
     show(2, false);
     if (bad) toast('One file is not a photo we can open.');
   };
-  f.onsubmit = (e) => {
+  f.onsubmit = async (e) => {
     e.preventDefault();
     if (stop(at)) return;
     if (at < 3) return show(at + 1);
     for (let i = 0; i < 4; i++) if (stop(i)) return;
     const d = Object.fromEntries(new FormData(f)),
       where = place();
+    const sent = await post(f, {
+      kind: 'list',
+      name: d.name,
+      phone: d.phone,
+      more: {
+        type: d.type,
+        area: where,
+        size: size(),
+        rent: num(d.rent),
+        service: num(d.service),
+        power: d.power,
+        photos: photos.length || undefined,
+      },
+    });
     let id;
     const add = (pics) =>
       change((s) => {
@@ -249,7 +264,7 @@ export function list(v) {
         });
         happened(s, 'build', `${d.name.slice(0, 40)} asked to be listed`, id);
       });
-    let ok = add(photos);
+    let ok = !samples() || add(photos);
     if (!ok && photos.length) {
       // the photos did not fit in this browser: keep the space without them
       change((s) => {
@@ -260,10 +275,10 @@ export function list(v) {
       ok = add([]);
     }
     clear();
-    const p = prop(id),
+    const p = { size: size(), rent: num(d.rent), service: num(d.service) },
       t = `Hello Halisi, please check my space. ${d.type}, ${where}, ${p.size} sq ft, rent KSh ${p.rent} a month${p.service ? `, service charge KSh ${p.service}` : ''}, ${d.power}.${photos.length ? ` I have ${photos.length} photo${photos.length > 1 ? 's' : ''} to send.` : ''} ${d.name}, ${d.phone}.`;
     $('.offer-in-l', v).innerHTML =
-      `<div id="l-done" tabindex="-1"><h1>One last step, ${esc(d.name.trim().split(' ')[0])}.</h1><p class="big">Send it to our team on WhatsApp. The details are already filled in.</p><a class="btn" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a><ol class="then"><li><b>We call you</b>and agree a day.</li><li><b>We check</b>the papers and visit.</li><li><b>It goes live</b>with our photos.</li></ol><p class="mute">${ok ? `Saved on this device as ${id}.` : 'This browser is full, so nothing was saved here. WhatsApp still works.'}</p></div>`;
+      `<div id="l-done" tabindex="-1"><h1>${sent ? 'We have it' : 'One last step'}, ${esc(d.name.trim().split(' ')[0])}.</h1><p class="big">${sent ? (photos.length ? 'Now send us your photos on WhatsApp.' : 'We call you to agree a day. You can send it on WhatsApp too.') : 'Send it to our team on WhatsApp. The details are already filled in.'}</p><a class="btn ${sent && !photos.length ? 'q' : ''}" target="_blank" rel="noopener" href="${wa(t)}">Send on WhatsApp</a><ol class="then"><li><b>We call you</b>and agree a day.</li><li><b>We check</b>the papers and visit.</li><li><b>It goes live</b>with our photos.</li></ol><p class="mute">${sent ? 'Our team has your request.' : ok ? (id ? `Saved on this device as ${id}.` : '') : 'This browser is full, so nothing was saved here. WhatsApp still works.'}</p></div>`;
     scrollTo(0, 0);
     $('#l-done').focus({ preventScroll: true });
   };

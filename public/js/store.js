@@ -1,5 +1,5 @@
-// All data lives here. Today it is saved in this browser only.
-// To move to a server, replace the localStorage read and change(); the pages do not need to know.
+// The data a page works with. The site and the sample portals keep it in this browser.
+// A portal somebody signed in to gets it from the database instead: see live.js, which calls useRemote().
 const KEY = 'halisi.spaces.v1',
   DAY = 864e5;
 export const iso = (d = new Date()) =>
@@ -67,6 +67,9 @@ export const STAFF = [
   ['s1', 'Alex M.'],
   ['s2', 'Sam N.'],
 ];
+export const setStaff = (l) => STAFF.splice(0, STAFF.length, ...l);
+// a name nothing else has
+export const uid = () => crypto.randomUUID();
 // one line in the admin's list of what is happening. Call it inside change()
 export const happened = (s, kind, text, id) => {
   s.feed.unshift({ kind, text, prop: id, at: Date.now() });
@@ -90,7 +93,7 @@ const seed = () => ({
       parking: 6,
       ceiling: 6.5,
       free: ago(-36),
-      photos: ['godown-a', 'bays'],
+      photos: ['godown-a', 'godown-a2'],
       owner: 'mwangi',
       checks: live(21, 17, 14),
       views: 318,
@@ -240,7 +243,7 @@ const seed = () => ({
     'HS-0148': fortnight([2, 3, 5, 4, 2, 3, 6, 4, 5, 3, 4, 7, 5, 6]),
     'HS-0144': fortnight([1, 2, 2, 4, 3, 2, 1, 5, 3, 4, 2, 3, 4, 3]),
   },
-  offer: { prop: 'HS-0142', rent: 375000, years: 3, status: 'open', by: 'r3' },
+  offers: [{ id: 'o1', prop: 'HS-0142', rent: 375000, years: 3, status: 'open', by: 'r3' }],
   seq: 166,
 });
 let S;
@@ -248,13 +251,35 @@ const subs = new Set();
 try {
   S = JSON.parse(localStorage.getItem(KEY));
 } catch {}
-if (!S || !Array.isArray(S.props) || !Array.isArray(S.requests) || !Array.isArray(S.saved) || !S.offer)
-  S = seed();
+if (!S || !Array.isArray(S.props) || !Array.isArray(S.requests) || !Array.isArray(S.saved)) S = seed();
+// an older version kept one offer only
+if (S.offer) {
+  S.offers ??= [{ id: 'o1', ...S.offer }];
+  delete S.offer;
+}
 // data saved by an older version gets the newer parts
 for (const [k, v] of Object.entries(seed())) S[k] ??= v;
 export const state = () => S;
 export let savedOk = true;
+let remote = null,
+  portal = false;
+// from now on this page shows its own spaces, not the public list
+export const inPortal = () => (portal = true);
+export const isLive = () => !!remote;
+// data from the database. send(before, after) is told about every change
+export const useRemote = (data, send) => {
+  S = data;
+  remote = send;
+  subs.forEach((f) => f());
+};
 export function change(fn) {
+  if (remote) {
+    const was = JSON.parse(JSON.stringify(S));
+    fn(S);
+    remote(was, S);
+    subs.forEach((f) => f());
+    return true;
+  }
   fn(S);
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -277,7 +302,7 @@ export function reset() {
   subs.forEach((f) => f());
 }
 addEventListener('storage', (e) => {
-  if (e.key === KEY && e.newValue) {
+  if (e.key === KEY && e.newValue && !remote) {
     try {
       S = JSON.parse(e.newValue);
       subs.forEach((f) => f());
@@ -300,9 +325,12 @@ export const setReal = (l) => {
   } catch {}
   return true;
 };
-export const prop = (id) => (real.length ? real : S.props).find((p) => p.id === id);
+const here = () => (real.length && !portal ? real : S.props);
+export const prop = (id) => here().find((p) => p.id === id);
+// the newest offer for a space
+export const offerOf = (id) => S.offers.find((o) => o.prop === id);
 export const fresh = (p) => p.stage === 'live' && !p.off && daysSince(p.checks.visit) <= 90;
-export const liveProps = () => (real.length ? real : S.props).filter(fresh);
+export const liveProps = () => here().filter(fresh);
 export const isSaved = (id) => S.saved.includes(id);
 export const toggleSave = (id) =>
   change((s) => {

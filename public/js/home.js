@@ -19,7 +19,6 @@ export function motion(home) {
     wave = $('#wave path'),
     notes = $$('.note'),
     say = $('#say p'),
-    wide = $('#wide'),
     cks = $$('.ck'),
     tapes = $$('.see [data-m]'),
     ph2 = $('#ph2'),
@@ -137,7 +136,6 @@ export function motion(home) {
   const rest = () => {
     const near = (r) => r.bottom > -H && r.top < H * 2,
       b = say.getBoundingClientRect(),
-      w = wide.getBoundingClientRect(),
       c = cks.map((x) => x.parentElement.getBoundingClientRect().top),
       ch = cks.map((x) => x.offsetHeight),
       f = ph2.parentElement.getBoundingClientRect(),
@@ -148,12 +146,10 @@ export function motion(home) {
       const q = cl((H * 0.86 - b.top) / (b.height + H * 0.3)) * spans.length;
       spans.forEach((x, i) => set(x, 'o', r3(cl(q - i))));
     }
-    if (near(w)) set(wide, 'w', r3(out(cl((H - w.top) / (H * 0.85)))));
     cks.forEach((x, i) => {
       const t = c[i] + i * (ch[i] + 16),
         p = r3(out(cl((H * 0.95 - t) / (H * 0.72))));
       set(x, 'p', p);
-      if (i < cks.length - 1) set(x, 'q', r3(cl((H - t - ch[i]) / Math.max(1, ch[i] * 0.9))));
       if (i === 2 && x._m !== p) {
         x._m = p;
         tapes.forEach((y) => (y.textContent = (y.dataset.m * p).toFixed(1) + y.dataset.w));

@@ -28,7 +28,7 @@ export const make = (kind, id, { agreed = [], from = '', changes = null, of = ''
     from,
     changes,
     of,
-    owner: me.name || '',
+    owner: p?.who || me.name || '',
   };
 };
 // signed papers from before get their words fixed now, so nothing that happens later can touch them

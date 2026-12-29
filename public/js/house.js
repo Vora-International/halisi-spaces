@@ -32,13 +32,14 @@ export async function house(box, still) {
     el.style.cssText = `width:${(p.w / VW) * 100}%;height:${(p.h / VH) * 100}%;background-size:${p.n * 100}% 100%`;
     return { ...p, el, far: spot(p.at, p.v).far };
   });
-  await Promise.all(parts.map((p) => p.el.decode().catch(() => {})));
-  // the pencil setting-out goes down first, and the building lands on it
+  // the pencil setting-out goes down first, before any picture has arrived, and the building lands on it
   const sketch = document.createElement('div');
   sketch.className = 'sh setout';
   sketch.dataset.sheet = 'hero';
-  box.replaceChildren(sketch, ...parts.map((p) => p.el), ...people.map((p) => p.el));
+  box.replaceChildren(sketch);
   await sheets(box);
+  await Promise.all(parts.map((p) => p.el.decode().catch(() => {})));
+  box.append(...parts.map((p) => p.el), ...people.map((p) => p.el));
   const stand = (p, u, time) => {
     const k = box.clientWidth / VW,
       s = spot(u, p.v),

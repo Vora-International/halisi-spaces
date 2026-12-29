@@ -1281,3 +1281,12 @@
   right: 10px;
   bottom: 10px;
 }
+
+/* one saved space, with room beside it for the next */
+.next-s {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  max-width: 34ch;
+}

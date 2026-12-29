@@ -1,4 +1,5 @@
 import { real } from './real.js';
+import { tell } from './db.js';
 import { reset, prop, state, liveProps, toggleSave, isSaved, samples } from './store.js';
 import { $, $$, stacked, toast, wa } from './ui.js';
 import { card, title } from './card.js';
@@ -145,6 +146,11 @@ function show() {
   // /offices, /godowns and /shops are real addresses that open straight on that list
   const start = document.documentElement.dataset.start;
   let h = location.hash.slice(1) || start || 'home';
+  // a list with choices in its address: #find?type=Office
+  if (h.startsWith('find?')) {
+    S.readFilter(h.slice(5));
+    h = 'find';
+  }
   // the owner portal has its own page
   if (h === 'owner') return location.replace('/owner');
   if (h === 'team') return location.replace('/admin#checks');
@@ -206,7 +212,7 @@ document.addEventListener('click', (e) => {
   if (l) {
     route.pop = false;
     from = l.closest('.card')?.querySelector('.ph') || null;
-    if (l.hash === location.hash) {
+    if (l.hash === location.hash || (l.hash === '#find' && cur === 'find')) {
       e.preventDefault();
       route();
     } else setTimeout(() => (route.pop = false));
@@ -239,6 +245,8 @@ const finder = search({
   pill: $('#seek'),
   go(f) {
     S.setFilter(f);
+    if (f.type || f.area || f.ask) tell('searched', { type: f.type, area: f.area || f.ask });
+    if (location.hash.startsWith('#find')) history.replaceState(null, '', '#find');
     if (location.hash === '#find') route();
     else location.hash = '#find';
   },

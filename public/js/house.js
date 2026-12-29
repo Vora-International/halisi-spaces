@@ -29,7 +29,7 @@ export async function house(box, still) {
   const people = WALKERS.map((p) => {
     const el = document.createElement('i');
     el.className = 'walker';
-    el.style.cssText = `width:${(p.w / VW) * 100}%;height:${(p.h / VH) * 100}%;background-image:url(img/build/${p.file}${small}.webp);background-size:${p.n * 100}% 100%`;
+    el.style.cssText = `width:${(p.w / VW) * 100}%;height:${(p.h / VH) * 100}%;background-size:${p.n * 100}% 100%`;
     return { ...p, el, far: spot(p.at, p.v).far };
   });
   await Promise.all(parts.map((p) => p.el.decode().catch(() => {})));
@@ -48,7 +48,10 @@ export async function house(box, still) {
     if (i !== p.i) p.el.style.backgroundPositionX = `${((p.i = i) / (p.n - 1)) * 100}%`;
   };
   if (still) {
-    people.forEach((p) => stand(p, p.from, 0));
+    people.forEach((p) => {
+      p.el.style.backgroundImage = `url(img/build/${p.file}${small}.webp)`;
+      stand(p, p.from, 0);
+    });
     return { start() {} };
   }
   const all = (n) => parts.filter((p) => p.name === n),
@@ -69,7 +72,7 @@ export async function house(box, still) {
   // the frame gives a little when something lands on it
   const give = { office: { s: 0, v: 0 }, shed: { s: 0, v: 0 }, tower: { s: 0, v: 0 } },
     ease = (v) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
-  let t = -1.8, // time for the pencil lines
+  let t = -0.7, // time for the pencil lines
     last = 0,
     raf = 0,
     begun = false,
@@ -157,7 +160,7 @@ export async function house(box, still) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (building) {
-      left += dt;
+      left += dt * 1.45;
       while (left >= STEP) {
         building = tick(STEP);
         left -= STEP;
@@ -167,6 +170,9 @@ export async function house(box, still) {
     if (t > 2.6) walk(dt);
     raf = building || seen ? requestAnimationFrame(frame) : 0;
   };
+  // the people come last, so their pictures never hold up the building
+  const bring = () =>
+    people.forEach((p) => (p.el.style.backgroundImage = `url(img/build/${p.file}${small}.webp)`));
   const run = () => {
     if (raf) return;
     last = performance.now();
@@ -206,6 +212,7 @@ export async function house(box, still) {
     start() {
       if (begun) return;
       begun = true;
+      setTimeout(bring, 700);
       run();
     },
     // for the tests

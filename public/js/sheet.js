@@ -7,7 +7,7 @@ const PEN = { w: 15.6, h: 12.2, x: 7.69, y: 62.3 },
 // ms: how long the pen takes. rest: where it stops, in percent
 const DESK = {
   plan: {
-    ms: 2400,
+    ms: 1500,
     pen: 24,
     rest: [63, 91],
     lie: [
@@ -16,8 +16,8 @@ const DESK = {
       ['template', 85, 62, 20, 7],
     ],
   },
-  word: { ms: 2600, pen: 14, rest: [67.4, 17.5], lie: [] },
-  hero: { ms: 1750, pen: 17, rest: [62.6, 13.6], lie: [] },
+  word: { ms: 1700, pen: 14, rest: [67.4, 17.5], lie: [] },
+  hero: { ms: 950, pen: 17, rest: [62.6, 13.6], lie: [] },
   sun: { ms: 2400, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
 };
 const img = (n, css) =>
@@ -95,7 +95,7 @@ async function again(el) {
   eye.observe(el);
   el.classList.add('loop');
   while (el.isConnected) {
-    await ink(el, list, 5200);
+    await ink(el, list, 3400);
     do await rest(5000);
     while (!here || document.hidden);
     el.classList.add('rub');
@@ -121,11 +121,25 @@ const seen =
     { rootMargin: '0px 0px -8% 0px' },
   );
 // <div data-sheet="plan"> is filled with img/sheet/plan.svg and the instruments that belong to it
+// A drawing further down is fetched when you come near it
+const close = (el) =>
+  new Promise((ok) => {
+    if (!('IntersectionObserver' in window) || el.dataset.sheet === 'hero') return ok();
+    new IntersectionObserver(
+      ([e], o) => {
+        if (!e.isIntersecting) return;
+        o.disconnect();
+        ok();
+      },
+      { rootMargin: '900px 0px' },
+    ).observe(el);
+  });
 export async function sheets(root) {
   await Promise.all(
     $$('[data-sheet]:not([data-in])', root).map(async (el) => {
       try {
         el.dataset.in = 1;
+        await close(el);
         const conf = DESK[el.dataset.sheet],
           r = await fetch(`/img/sheet/${el.dataset.sheet}.svg`);
         if (!r.ok) return;

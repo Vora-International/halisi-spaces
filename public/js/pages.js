@@ -2,6 +2,7 @@
 // The owner, admin and team portals are pages of their own: owner.html, admin.html, team.html.
 import { pencil } from './sheet.js';
 import { sketches } from './sketch.js';
+import { instead, nothing } from './places.js';
 import { spot, MAP, CREDIT, face } from './map.js';
 import { WHATSAPP } from './config.js';
 import {
@@ -25,7 +26,8 @@ import {
 import { $, $$, esc, toast, wa, phoneOk, draft, reflow, land, icon, viewer } from './ui.js';
 import { pic, none, title, freeText, all, card, stampOf } from './card.js';
 const F = { type: '', area: '', size: '', power: '', sort: 'new', map: false };
-export const setFilter = (o) => Object.assign(F, { type: '', area: '', size: '', power: '', map: false }, o);
+export const setFilter = (o) =>
+  Object.assign(F, { type: '', area: '', size: '', power: '', map: false, ask: '', typed: '', near: [] }, o);
 const seg = (k, opts) =>
   `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
 const inSize = (p, s) =>
@@ -68,7 +70,7 @@ function map(l) {
 const I = (d) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 export function find(v) {
-  const areas = [...new Set(liveProps().map((p) => p.area))].sort();
+  const areas = [...new Set([...liveProps().map((p) => p.area), F.area].filter(Boolean))].sort();
   v.innerHTML = `<div class="ftop"><h1 id="cnt"></h1><div class="ficons"><div class="seg two-i" role="group" aria-label="View"><button type="button" data-f="map" data-v="false" aria-label="Photos">${I('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</button><button type="button" data-f="map" data-v="true" aria-label="Map">${I('M12 21s7-6.2 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z')}</button></div><button type="button" id="more" aria-label="Filters" aria-expanded="false" aria-controls="fx">${I('M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z')}</button></div>
  <div class="ftabs" role="group" aria-label="Type">${[
    ['', 'All'],
@@ -88,12 +90,32 @@ export function find(v) {
    ['3', '3-phase'],
  ])}</div>
  <div class="f"><label for="f-area">Area</label><select id="f-area"><option value="">All areas</option>${areas.map((a) => `<option ${a === F.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div><div class="f"><label for="f-sort">Order</label><select id="f-sort"><option value="new">Newest visit</option><option value="low">Lowest cost</option><option value="big">Largest</option></select></div></div>
- <p class="fnote"><span id="kind"></span><a class="link" href="#list">Ask to be listed</a></p><div id="res"></div><p class="fnote end"><span>Not here?</span><a class="link" href="#shortlist">Tell us what you need</a></p>`;
+ <p class="fnote"><span id="kind"></span><a class="link" href="#list">Ask to be listed</a></p><div id="tell" aria-live="polite" hidden></div><div id="res"></div><p class="fnote end"><span>Not here?</span><a class="link" href="#shortlist">Tell us what you need</a></p>`;
   $('#f-sort').value = F.sort;
   const draw = () => {
-    const l = results();
-    $('#cnt').textContent = l.length === 1 ? '1 space' : l.length + ' spaces';
-    $('#kind').textContent = `${F.area || 'All areas'}. Samples for now.`;
+    let l = results();
+    // the place or kind asked for has nothing, so say it and show what we do have
+    const none = F.ask || (!l.length && !F.size && !F.power);
+    $('#cnt').textContent = none
+      ? F.ask
+        ? `We don’t have “${F.ask}” right now`
+        : nothing(F.type, F.area)
+      : l.length === 1
+        ? '1 space'
+        : l.length
+          ? l.length + ' spaces'
+          : 'No match yet';
+    if (none) l = instead(liveProps(), F.type, F.area);
+    $('#cnt').classList.toggle('none', !!none);
+    $('#kind').textContent = `${(!none && F.area) || 'All areas'}. Samples for now.`;
+    // like a good shop: say what was understood, offer the other readings, then what we do have
+    const tell = $('#tell'),
+      name = [F.type, F.area].filter(Boolean).join(' in ');
+    tell.innerHTML =
+      (F.typed
+        ? `<p>You typed “${esc(F.typed)}”. Did you mean <b>${esc(name)}</b>${F.near.map((a) => ` or <button type="button" class="link" data-near="${esc(a)}">${esc(a)}</button>`).join('')}?</p>`
+        : '') + (none ? '<p class="have">But we have these</p>' : '');
+    tell.hidden = !tell.innerHTML;
     $('#more').classList.toggle('used', !!(F.size || F.power || F.area));
     reflow(
       $('#res'),
@@ -109,7 +131,14 @@ export function find(v) {
   v.onclick = (e) => {
     const b = e.target.closest('[data-f]');
     if (b) {
+      if (b.dataset.f !== 'map') F.ask = F.typed = '';
       F[b.dataset.f] = b.dataset.f === 'map' ? b.dataset.v === 'true' : b.dataset.v;
+      draw();
+    }
+    const other = e.target.closest('[data-near]');
+    if (other) {
+      F.area = other.dataset.near;
+      F.typed = '';
       draw();
     }
     const m = e.target.closest('#more');
@@ -126,6 +155,7 @@ export function find(v) {
   v.onchange = (e) => {
     if (e.target.id === 'f-area') {
       F.area = e.target.value;
+      F.ask = F.typed = '';
       draw();
     }
     if (e.target.id === 'f-sort') {

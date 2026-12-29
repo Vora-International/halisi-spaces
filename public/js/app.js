@@ -7,6 +7,12 @@ import { nav } from './nav.js';
 import { search } from './search.js';
 import { sheets } from './sheet.js';
 import * as S from './pages.js';
+// On the front page the words are already in the HTML: let them show first, then wake everything else
+if (!location.hash && !document.documentElement.dataset.start)
+  await new Promise((ok) => {
+    requestAnimationFrame(() => setTimeout(ok));
+    setTimeout(ok, 120); // a page opened in the background has no frames
+  });
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches,
   home = $('#home'),
   view = $('#view'),

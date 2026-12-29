@@ -49,6 +49,13 @@ with sync_playwright() as p:
             if tab == 'map':
                 g.locator('[data-f=map][data-v=true]').evaluate('e => e.click()')
             g.wait_for_timeout(150)
+            if page in ('home', 'find') and not tab:
+                # both lists must stay on the screen and cut nothing
+                for m, press in (('type', '[data-ask=type]'), ('area', '[data-ask=area]')) if page == 'home' else (('both', '#q-top'),):
+                    g.evaluate(f"document.querySelector('{press}').click()"); g.wait_for_timeout(120)
+                    for x in g.evaluate('''()=>{const o=[],q=document.querySelector('#q'),r=q.getBoundingClientRect();if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||r.height<180)o.push('SEARCH LIST OFF SCREEN '+[r.left,r.top,r.right,r.bottom].map(Math.round));q.querySelectorAll('button,b,p,input').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+1&&e.clientWidth&&e.tagName!=='INPUT')o.push('SEARCH LIST CUTS '+e.textContent);const f=parseFloat(getComputedStyle(e).fontSize);if(e.offsetParent&&f<13)o.push('SEARCH TINY '+e.textContent)});return o}'''):
+                        found.append(f'#{q} {m}  {x}')
+                    g.keyboard.press('Escape')
             for x in g.evaluate(LOOK):
                 if tab == '5' and w <= 760 and 'cmpbox' in x:
                     continue  # five spaces on a phone: the table is meant to swipe, and says so

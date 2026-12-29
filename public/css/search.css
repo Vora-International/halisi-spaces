@@ -1,206 +1,163 @@
-/* The search: a full page on phones, a card on bigger screens. */
-#veil {
-  position: fixed;
-  inset: 0;
-  z-index: 44;
-  background: rgba(20, 18, 26, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  transition: 0.25s;
-}
-#veil.on {
-  opacity: 1;
-  visibility: visible;
-}
+/* The search: two small lists that drop down under the bar. */
 #q {
   position: fixed;
-  inset: 0;
   z-index: 45;
   display: flex;
   flex-direction: column;
-  padding: 0 var(--g) max(16px, env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  border-radius: 26px;
+  outline: 0;
   background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(20, 18, 26, 0.07),
+    0 34px 70px -24px rgba(32, 22, 80, 0.5);
   visibility: hidden;
   opacity: 0;
-  transform: translateY(26px);
+  transform: translateY(-8px);
   transition:
-    transform 0.2s,
-    opacity 0.16s,
-    visibility 0s 0.2s;
+    transform 0.16s,
+    opacity 0.12s,
+    visibility 0s 0.16s;
 }
 #q.on {
   visibility: visible;
   opacity: 1;
   transform: none;
   transition:
-    transform 0.45s var(--ease),
-    opacity 0.2s;
+    transform 0.3s var(--ease),
+    opacity 0.14s;
 }
-#q.pop {
-  inset: auto;
-  width: 620px;
-  max-width: calc(100vw - 40px);
-  max-height: 588px;
-  padding: 8px 20px 20px;
-  border-radius: 30px;
-  box-shadow: 0 50px 110px -40px rgba(20, 14, 50, 0.6);
-  transform: translateY(8px) scale(0.98);
-  transform-origin: 20% 0;
+#q[data-mode='type'] :is(.q-top, .q-list, #q-go),
+#q[data-mode='area'] :is(.q-types, #q-go) {
+  display: none;
 }
-#q.pop.on {
-  transform: none;
+.q-types {
+  flex: none;
+  padding: 8px;
+  overflow-y: auto;
+}
+#q[data-mode='type'] .q-types {
+  flex: 0 1 auto;
+}
+#q :is(.q-types, .q-list) button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-align: left;
+}
+#q :is(.q-types, .q-list) button:hover {
+  background: var(--mist);
+}
+#q :is(.q-types, .q-list) button[aria-pressed='true'] {
+  background: var(--jac);
+  color: #fff;
+}
+#q button small {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#q button[aria-pressed='true'] small {
+  color: #fff;
+}
+.q-types svg {
+  flex: none;
+  width: 32px;
+}
+/* both lists at once: the kinds become one row */
+#q[data-mode='both'] .q-types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 10px 10px 4px;
+}
+#q[data-mode='both'] .q-types button {
+  justify-content: center;
+  padding: 6px 4px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+#q[data-mode='both'] .q-types :is(svg, small) {
+  display: none;
 }
 .q-top {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
-  min-height: 66px;
-  border-bottom: 1px solid var(--line);
+  margin: 10px 10px 4px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--mist);
+  cursor: text;
+}
+.q-top:focus-within {
+  box-shadow: inset 0 0 0 2px var(--jac);
 }
 .q-top .glass {
   flex: none;
-  width: 24px;
+  width: 22px;
 }
 #q #q-in {
   flex: 1;
   min-width: 0;
-  min-height: 56px;
+  min-height: 52px;
   padding: 0;
   border: 0;
   outline: 0;
   background: none;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 #q-in::placeholder {
-  color: #77737f;
+  color: #6b6776;
   font-weight: 500;
 }
-.q-body {
-  flex: 1;
+.q-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 10px 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 2px;
 }
-.q-types {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.q-types button {
-  position: relative;
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  padding: 16px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--mist);
-  font-size: 17px;
-  font-weight: 600;
-  transition: 0.2s;
-}
-.q-types svg {
-  width: 46px;
-}
-.q-types small {
-  position: absolute;
-  right: 16px;
-  top: 14px;
+#q .q-h {
+  margin: 0;
+  padding: 14px 14px 6px;
+  color: var(--mute);
   font-size: 15px;
   font-weight: 500;
-  color: var(--mute);
 }
-.q-types button:hover {
-  background: #e9e4fc;
+#q .q-ask .glass {
+  flex: none;
+  width: 20px;
+  color: var(--jac);
 }
-.q-types [aria-pressed='true'],
-.q-types [aria-pressed='true']:hover {
-  background: var(--jac);
-  color: #fff;
-}
-.q-types [aria-pressed='true'] small {
-  color: #fff;
-}
-.q-areas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-}
-.q-areas button {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: #fff;
-  font-size: 16px;
-  font-weight: 500;
-  transition: 0.2s;
-}
-.q-areas button:hover {
-  border-color: var(--ink);
-}
-.q-areas [aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
-}
-.q-res a:not(.link) {
-  display: grid;
-  grid-template-columns: 62px 1fr auto;
-  align-items: center;
-  gap: 14px;
-  padding: 8px;
-  margin-inline: -8px;
-  border-radius: 18px;
-  font-size: 15px;
-  line-height: 1.35;
-  color: var(--mute);
-  text-decoration: none;
-}
-.q-res a:not(.link):hover {
-  background: var(--mist);
-}
-.q-res img {
-  width: 62px;
-  height: 54px;
-  object-fit: cover;
-  border-radius: 12px;
-}
-.q-res b {
-  display: block;
-  font-size: 17px;
-  color: var(--ink);
-}
-.q-res i {
-  font-style: normal;
-  font-weight: 600;
-  font-size: 16px;
-  color: var(--ink);
+#q .q-ask span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.q-res p {
-  padding: 14px 0;
-}
 #q-go {
-  min-height: 58px;
+  flex: none;
+  min-height: 54px;
+  margin: 4px 10px 10px;
   border-radius: 99px;
   background: var(--jac);
-  font-size: 18px;
+  font-size: 17px;
 }
 #q-go:hover {
   background: var(--ink);
-}
-@media (max-width: 400px) {
-  .q-types button {
-    padding: 13px;
-  }
-  .q-res a:not(.link) {
-    gap: 10px;
-  }
-  .q-res i {
-    font-size: 15px;
-  }
 }

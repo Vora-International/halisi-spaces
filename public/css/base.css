@@ -479,13 +479,13 @@ p {
   pointer-events: none;
 }
 ::view-transition-old(root) {
-  animation: vt-out 0.16s ease-in both;
+  animation: vt-out 0.09s ease-in both;
 }
 ::view-transition-new(root) {
-  animation: vt-in 0.5s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: vt-in 0.28s 0.03s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 ::view-transition-group(photo) {
-  animation-duration: 0.52s;
+  animation-duration: 0.34s;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 ::view-transition-old(photo),

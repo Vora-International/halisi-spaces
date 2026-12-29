@@ -48,7 +48,7 @@ export function motion(home) {
     const n = +el.dataset.n,
       t0 = performance.now(),
       tick = (t) => {
-        const k = cl((t - t0) / 1100);
+        const k = cl((t - t0) / 700);
         el.textContent = Math.round(n * out(k));
         if (k < 1) requestAnimationFrame(tick);
       };
@@ -127,34 +127,63 @@ export function motion(home) {
     });
   };
   const target = () => cl(scrollY - open.offsetTop, 0, Math.max(1, open.offsetHeight - H));
-  const step = () => {
+  // Once per frame: first measure everything, then change everything. Never in between
+  let last = 0,
+    was = -1;
+  const set = (el, k, v) => {
+    const key = '_' + k;
+    if (el[key] !== v) el.style.setProperty('--' + k, (el[key] = v));
+  };
+  const rest = () => {
+    const near = (r) => r.bottom > -H && r.top < H * 2,
+      b = say.getBoundingClientRect(),
+      w = wide.getBoundingClientRect(),
+      c = cks.map((x) => x.parentElement.getBoundingClientRect().top),
+      ch = cks.map((x) => x.offsetHeight),
+      f = ph2.parentElement.getBoundingClientRect(),
+      r = row.getBoundingClientRect(),
+      o = own.getBoundingClientRect(),
+      r3 = (v) => +v.toFixed(3);
+    if (near(b)) {
+      const q = cl((H * 0.86 - b.top) / (b.height + H * 0.3)) * spans.length;
+      spans.forEach((x, i) => set(x, 'o', r3(cl(q - i))));
+    }
+    if (near(w)) set(wide, 'w', r3(out(cl((H - w.top) / (H * 0.85)))));
+    cks.forEach((x, i) => {
+      const t = c[i] + i * (ch[i] + 16),
+        p = r3(out(cl((H * 0.95 - t) / (H * 0.72))));
+      set(x, 'p', p);
+      if (i < cks.length - 1) set(x, 'q', r3(cl((H - t - ch[i]) / Math.max(1, ch[i] * 0.9))));
+      if (i === 2 && x._m !== p) {
+        x._m = p;
+        tapes.forEach((y) => (y.textContent = (y.dataset.m * p).toFixed(1) + y.dataset.w));
+      }
+    });
+    if (near(f)) set(ph2, 'k', r3(cl((H - f.top) / (H + f.height))));
+    set(row, 'k', r3(out(cl((H - r.top) / (H * 0.6)))));
+    set(own, 'k', r3(out(cl((H - o.top) / (H * 0.7)))));
+  };
+  const step = (at) => {
     raf = 0;
     if (home.hidden) return;
-    const t = target();
-    now = now === null || Math.abs(t - now) < 0.0004 ? t : now + (t - now) * 0.16;
-    hero(now);
+    // the same speed on a 60 and a 120 picture screen
+    const dt = Math.min(50, at - last || 16.7),
+      y = scrollY,
+      t = target();
+    last = at;
+    if (y !== was) {
+      was = y;
+      rest();
+    }
+    const old = now;
+    now = now === null || Math.abs(t - now) < 0.0004 ? t : now + (t - now) * (1 - 0.8 ** (dt / 16.7));
+    if (now !== old) hero(now);
     if (now !== t) raf = requestAnimationFrame(step);
   };
   const scroll = () => {
-    if (home.hidden || still) return;
-    if (!raf) raf = requestAnimationFrame(step);
-    const b = say.getBoundingClientRect(),
-      q = cl((H * 0.86 - b.top) / (b.height + H * 0.3)) * spans.length;
-    spans.forEach((w, i) => w.style.setProperty('--o', cl(q - i)));
-    const w = wide.getBoundingClientRect();
-    wide.style.setProperty('--w', out(cl((H - w.top) / (H * 0.85))));
-    cks.forEach((c, i) => {
-      const t = c.parentElement.getBoundingClientRect().top + i * (c.offsetHeight + 16),
-        p = out(cl((H * 0.95 - t) / (H * 0.72)));
-      c.style.setProperty('--p', p);
-      if (i < cks.length - 1)
-        c.style.setProperty('--q', cl((H - t - c.offsetHeight) / Math.max(1, c.offsetHeight * 0.9)));
-      if (i === 2) tapes.forEach((x) => (x.textContent = (x.dataset.m * p).toFixed(1) + x.dataset.w));
-    });
-    const f = ph2.parentElement.getBoundingClientRect();
-    ph2.style.setProperty('--k', cl((H - f.top) / (H + f.height)));
-    row.style.setProperty('--k', out(cl((H - row.getBoundingClientRect().top) / (H * 0.6))));
-    own.style.setProperty('--k', out(cl((H - own.getBoundingClientRect().top) / (H * 0.7))));
+    if (home.hidden || still || raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(step);
   };
   // arrows move the row by one card
   const arrows = $$('[data-row]'),
@@ -224,7 +253,7 @@ export function motion(home) {
   $$('.phone').forEach((p) =>
     p.insertAdjacentHTML(
       'afterbegin',
-      Array.from({ length: 9 }, (_, i) => `<i class="slab" style="--z:${i + 1}"></i>`).join(''),
+      Array.from({ length: 5 }, (_, i) => `<i class="slab" style="--z:${i + 1}"></i>`).join(''),
     ),
   );
   const fresh = () => {
@@ -234,8 +263,9 @@ export function motion(home) {
     if (!built) built = house(bld, still).then((h) => ((window.halisiHouse = h), h.start()));
     now = null;
     if (!still) {
-      hero(target());
-      scroll();
+      hero((now = target()));
+      was = -1;
+      rest();
     }
     ends();
   };

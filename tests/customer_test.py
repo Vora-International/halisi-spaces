@@ -20,7 +20,7 @@ with sync_playwright() as p:
     def crew(g,t='today'): g.goto('about:blank'); g.goto(U+'team#'+t); g.wait_for_timeout(500)
     def pub(g,h): g.goto('about:blank'); g.goto(U+'#'+h); g.wait_for_timeout(500)
     def act(g,k): g.click(f'dialog [data-act="{k}"]'); g.wait_for_timeout(350)
-    def seek(g,t): g.click('#seek [data-ask=type]'); g.wait_for_timeout(500); g.fill('#q-in',t); g.click('#q-go'); g.wait_for_timeout(600)
+    def seek(g,t): g.click('#seek [data-ask=area]'); g.wait_for_timeout(400); g.fill('#q-in',t); g.press('#q-in','Enter'); g.wait_for_timeout(600)
     print('\n== 0. Menu, documents, wording'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1200); g.click('[data-drop="0"]'); g.wait_for_timeout(500); ok('menu: panel shows a photo and three kinds of space',g.locator('#drop.on .d-pic:visible').count()==1 and g.locator('#drop .d-links:visible a').count()==3); g.click('#drop a:has-text("Offices")'); g.wait_for_timeout(700); ok('Offices link opens only offices',tx(g,'#cnt')=='2 spaces' and g.locator('#drop.on').count()==0,tx(g,'#cnt'))
     g.focus('[data-drop="0"]'); g.keyboard.press('Enter'); g.keyboard.press('Tab'); ok('keyboard: Tab goes into the panel',g.evaluate("document.activeElement.closest('#drop')!==null")); g.keyboard.press('Escape'); ok('Escape closes the panel and goes back to its button',g.locator('#drop.on').count()==0 and g.evaluate("document.activeElement.dataset.drop")=='0')
     go(g,'home',900); pos=lambda: g.evaluate("[document.querySelector('#slide').getBoundingClientRect().left,document.querySelector('#ph1').getBoundingClientRect().top]")
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         c,g=ctx(); g.goto(U+path); g.wait_for_timeout(700); t=g.title(); d=g.get_attribute('meta[name=description]','content'); k=g.get_attribute('link[rel=canonical]','href'); vis=g.evaluate("[...document.querySelectorAll('h1')].filter(e=>e.offsetParent).map(e=>e.innerText.replace(/\\s+/g,' '))")
         ok(f'/{path}: own title, description, address and one heading',t not in seen_t and 30<=len(t)<=65 and 90<=len(d)<=160 and k=='https://halisi-spaces.vercel.app/'+path and len(vis)==1 and vis[0].startswith(word),f'{t} ({len(t)}, {len(d)}) {vis}'); seen_t.add(t); ok(f'/{path}: every picture has a description or is marked as decoration',g.evaluate("[...document.images].every(i=>i.hasAttribute('alt'))")); c.close()
     c,g=ctx()
-    core=json.loads(__import__('subprocess').run(['node','-e',"const s=require('fs').readFileSync('public/sw.js','utf8');console.log(JSON.stringify(eval(s.match(/CORE=(\\[.*?\\]);/s)[1])))"],capture_output=True,text=True).stdout); bad=[f for f in core if core.count(f)>1 or not g.request.get(U+f).ok]; ok('offline list: every file is there, none twice',not bad,f'{len(core)} files {bad}')
+    core=json.loads(__import__('subprocess').run(['node','-e',"const s=require('fs').readFileSync('public/sw.js','utf8');const BUILT=eval(s.match(/BUILT=(\\[.*?\\]);/)[1]);console.log(JSON.stringify(eval(s.match(/CORE=(\\[.*?\\]);/s)[1])))"],capture_output=True,text=True).stdout); bad=[f for f in core if core.count(f)>1 or not g.request.get(U+f).ok]; ok('offline list: every file is there, none twice',not bad,f'{len(core)} files {bad}')
     r=g.request.get(U+'sitemap.xml'); ok('sitemap lists the eight public pages, not the portal',r.ok and r.text().count('<loc>')==8 and 'owner' not in r.text()); r=g.request.get(U+'robots.txt'); ok('robots.txt points to it','Sitemap: https://halisi-spaces.vercel.app/sitemap.xml' in r.text()); c.close()
     print('\n== 1. A business looks for a godown'); c,g=ctx(); g.goto(U); g.wait_for_timeout(1500)
     ok('home opens with headline','placed' in tx(g,'h1'),tx(g,'h1').replace('\n',' '))
@@ -141,6 +141,30 @@ with sync_playwright() as p:
     c,g=ctx(); g.goto(U+'#find'); g.wait_for_timeout(3500); go(g,'home',2500); ok('start on another page, then go home: opening screen works',g.is_visible('#lead h1') and g.evaluate("document.querySelector('#bld').getBoundingClientRect().width>100&&[...document.querySelectorAll('#bld img')].length>15&&[...document.querySelectorAll('#bld img')].every(i=>i.naturalWidth>0)")); c.close(); c,g=ctx()
     print('\n== 9. Every link and every button, page by page')
     seen=0;dead=[]
+    # the search: two small lists under the bar, and typing that forgives mistakes
+    c2,g2=ctx(390,800); g2.goto(U); g2.wait_for_timeout(700); ask=lambda k:(g2.click(f'#seek [data-ask={k}]'),g2.wait_for_timeout(350))
+    typ=lambda s:(g2.fill('#q-in',s),g2.wait_for_timeout(150))
+    ask('type'); bx=g2.locator('#q').bounding_box(); pl=g2.locator('#seek').bounding_box()
+    ok('search: the list drops under the bar, the page stays',bx['y']>=pl['y']+pl['height'] and bx['height']<400 and g2.is_visible('#lead h1'))
+    g2.click('.q-types [data-type=Godown]'); g2.wait_for_timeout(300); ok('search: type is chosen in place','Godown' in tx(g2,'#seek [data-ask=type]') and not g2.is_visible('#q') and '#find' not in g2.url)
+    ask('area'); n=g2.locator('.q-list [data-area]').count(); ok('search: places all over Kenya',n>70 and all(g2.locator(f'.q-list [data-area="{x}"]').count()==1 for x in ('Mombasa','Kisumu','Nakuru','Eldoret','Thika','Ruiru')),n)
+    ok('search: places with nothing are not marked',not any(x in tx(g2,'.q-list') for x in ('0 open','None','not have')))
+    first=lambda:g2.locator('.q-list [data-area]').first.get_attribute('data-area') if g2.locator('.q-list [data-area]').count() else None
+    for w,want in (('wstlands','Westlands'),('mombsa','Mombasa'),('kisumo','Kisumu'),('industral area','Industrial Area'),('nakru','Nakuru'),('godwn in ruiruu','Ruiru'),('msa','Mombasa'),('cbd','City centre'),('ongata rongai','Rongai'),("murang'a",'Murang’a'),('zzqqxx',None)):
+        typ(w); ok(f'search: "{w}" suggests {want}',first()==want and g2.locator('.q-ask').count()==1,first())
+    typ('<img src=x onerror=alert(1)>'); ok('search: typed code stays text',g2.locator('.q-list img').count()==0)
+    page=lambda:(tx(g2,'#cnt'),tx(g2,'#tell') if g2.is_visible('#tell') else '',g2.locator('#res .card').count())
+    def look(w,press=False):
+        g2.goto('about:blank'); g2.goto(U); g2.wait_for_timeout(500); ask('area'); typ(w); g2.click('.q-ask') if press else g2.press('#q-in','Enter'); g2.wait_for_timeout(700); return page()
+    r=look('kisumu godown'); ok('results: nothing there, so it says so and shows others',r[0]=='No godown in Kisumu right now' and 'But we have these' in r[1] and r[2]>2 and g2.locator('#res .card h3').first.inner_text().startswith('Godown'),r)
+    r=look('zzqqxx',True); ok('results: unknown place',r[0]=='We don’t have “zzqqxx” right now' and 'But we have these' in r[1] and r[2]>2,r)
+    r=look('wstlands'); ok('results: did you mean, with the right spaces',r[0]=='1 space' and 'You typed “wstlands”. Did you mean Westlands?' in r[1] and 'But we' not in r[1],r)
+    r=look('westlands'); ok('results: right spelling asks nothing',r[0]=='1 space' and r[1]=='',r)
+    r=look('<b>x</b>zz'); ok('results: typed code stays text',g2.locator('#cnt b').count()==0,r[0])
+    r=look('mombsa'); g2.click('[data-near="Mombasa Road"]'); g2.wait_for_timeout(500); r2=page(); ok('results: the other reading is one press away','Nothing in Mombasa' in r[0] and r2[0]=='1 space' and r2[1]=='',r2)
+    g2.click('.ftabs [data-v=Office]'); g2.wait_for_timeout(500); ok('search: a tab still works after that','office' in tx(g2,'#cnt').lower())
+    g2.click('#q-top'); g2.wait_for_timeout(300); g2.keyboard.press('Escape'); g2.wait_for_timeout(300); ok('search: Escape closes it',not g2.is_visible('#q'))
+    g2.click('#q-top'); g2.wait_for_timeout(300); g2.mouse.click(12,780); g2.wait_for_timeout(300); ok('search: a press outside closes it',not g2.is_visible('#q')); c2.close()
     # the legal pages: each has its own address, and every delete button really deletes
     for h,t in (('privacy','Your details are yours.'),('terms','Fair to both sides.'),('cookies','We set no cookies.')):
         g.goto(U+h); g.wait_for_timeout(500)

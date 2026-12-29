@@ -8,12 +8,14 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "python3 tests/customer_test.py",
-    "pages": "node scripts/pages.mjs",
+    "pages": "node scripts/build.mjs && node scripts/pages.mjs",
     "format": "prettier --write public/js public/css scripts",
-    "test:devices": "python3 tests/device_test.py"
+    "test:devices": "python3 tests/device_test.py",
+    "test:browsers": "python3 tests/browsers.py firefox && python3 tests/browsers.py webkit"
   },
   "devDependencies": {
-    "prettier": "3.4.2"
+    "prettier": "3.4.2",
+    "esbuild": "0.28.2"
   },
   "prettier": {
     "printWidth": 110,

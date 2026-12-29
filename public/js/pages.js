@@ -20,6 +20,7 @@ import {
   iso,
   daysSince,
   parse,
+  samples,
   seenNow,
   happened,
 } from './store.js';
@@ -107,7 +108,7 @@ export function find(v) {
           : 'No match yet';
     if (none) l = instead(liveProps(), F.type, F.area);
     $('#cnt').classList.toggle('none', !!none);
-    $('#kind').textContent = `${(!none && F.area) || 'All areas'}. Samples for now.`;
+    $('#kind').textContent = `${(!none && F.area) || 'All areas'}.${samples() ? ' Samples for now.' : ''}`;
     // like a good shop: say what was understood, offer the other readings, then what we do have
     const tell = $('#tell'),
       name = [F.type, F.area].filter(Boolean).join(' in ');
@@ -190,11 +191,14 @@ export function space(v, id) {
     v.innerHTML = `<div class="empty"><h1 style="font-size:48px">This space is not listed</h1><p style="margin-top:14px">${p ? 'It has not passed all three checks, or its 90 days are up. It comes back after our next visit.' : 'We could not find that listing. It may have been let.'}</p><a class="btn" href="#find">See spaces open now</a></div>`;
     return;
   }
-  seenNow(p);
+  if (samples()) seenNow(p);
   const c = AREAS[p.area],
     next = new Date(parse(p.checks.visit).getTime() + 90 * 864e5);
   const shots = p.photos.map((k) => pic(k, '100vw', true)),
-    source = (k) => (k.startsWith('data:') ? 'Taken ' + nice(p.checks.visit) : 'Sample listing, stock photo'),
+    source = (k) =>
+      k.startsWith('data:') || k.startsWith('/')
+        ? 'Seen by our team ' + nice(p.checks.visit)
+        : 'Sample listing, stock photo',
     photo = (k, i, more) =>
       `<figure><button class="shot" data-shot="${i}" aria-label="Open photo ${i + 1} of ${shots.length}">${pic(k, i ? '33vw' : '70vw', !i)}${more ? `<span class="more">${more} more</span>` : ''}</button>${i ? '' : `<figcaption>${source(k)}</figcaption>`}</figure>`,
     tiles = p.photos.slice(0, 3).map((k, i) => photo(k, i, i === 2 ? p.photos.length - 3 : 0));

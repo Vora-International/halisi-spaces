@@ -18,10 +18,28 @@ const types = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
+// /db goes to the database, or to the stand-in the tests use: DB=http://localhost:3099
+const db = process.env.DB;
 const port = Number(process.env.PORT || 3000);
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.startsWith('/db/')) {
+    if (!db) return (res.statusCode = 503), res.end('{}');
+    const parts = [];
+    for await (const c of req) parts.push(c);
+    const r = await fetch(db + req.url.slice(3), {
+      method: req.method,
+      headers: Object.fromEntries(
+        Object.entries(req.headers).filter(([k]) => !/^(host|connection|content-length)$/.test(k)),
+      ),
+      body: parts.length ? Buffer.concat(parts) : undefined,
+    }).catch(() => null);
+    if (!r) return (res.statusCode = 502), res.end('{}');
+    res.statusCode = r.status;
+    res.setHeader('Content-Type', r.headers.get('content-type') || 'application/json');
+    return res.end(Buffer.from(await r.arrayBuffer()));
+  }
   // /offices opens offices.html, the same as on Vercel
   const file = normalize(
     join(root, path.endsWith('/') ? path + 'index.html' : extname(path) ? path : path + '.html'),

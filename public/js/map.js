@@ -18,4 +18,4 @@ const SIGN = {
   Shop: 'M4 10h16l-1.500-5h-13zM5.500 10v10h13V10M9.500 20v-5h5v5',
 };
 export const face = (p, cls = '') =>
-  `<span class="face ${cls}">${p.photos[0] ? `<img src="${p.photos[0].startsWith('data:') ? p.photos[0] : `img/${p.photos[0]}-m.webp`}" alt="" loading="lazy" decoding="async" draggable="false">` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SIGN[p.type] || SIGN.Office}"/></svg></span>`;
+  `<span class="face ${cls}">${p.photos[0] ? `<img src="${p.photos[0].startsWith('data:') ? p.photos[0] : p.photos[0].startsWith('/') ? p.photos[0].replace(/(\.\w+)$/, '-m$1') : `img/${p.photos[0]}-m.webp`}" alt="" loading="lazy" decoding="async" draggable="false">` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SIGN[p.type] || SIGN.Office}"/></svg></span>`;

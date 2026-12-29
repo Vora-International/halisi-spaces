@@ -1,4 +1,5 @@
-import { reset, prop, state, liveProps, toggleSave, isSaved } from './store.js';
+import { real } from './real.js';
+import { reset, prop, state, liveProps, toggleSave, isSaved, samples } from './store.js';
 import { $, $$, stacked, toast, wa } from './ui.js';
 import { card, title } from './card.js';
 import { motion } from './home.js';
@@ -13,6 +14,10 @@ if (!location.hash && !document.documentElement.dataset.start)
     requestAnimationFrame(() => setTimeout(ok));
     setTimeout(ok, 120); // a page opened in the background has no frames
   });
+// ask for the real spaces at once. Someone who opens a list or a space for the first time waits a moment for them
+const asked = real();
+if (samples() && (location.hash || document.documentElement.dataset.start))
+  await Promise.race([asked, new Promise((ok) => setTimeout(ok, 1200))]);
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches,
   home = $('#home'),
   view = $('#view'),
@@ -250,6 +255,14 @@ addEventListener('scroll', onScroll, { passive: true });
 const fresh = motion(home);
 sheets(document);
 route();
+// the spaces changed since last time: show the new ones, but never under someone who is typing
+asked.then((changed) => {
+  if (!changed) return;
+  if (!home.hidden) {
+    feat();
+    fresh();
+  } else if (/^(find|saved|space-)/.test(cur) && !view.contains(document.activeElement)) show();
+});
 // works offline after the first visit, when hosted on its own domain
 if ('serviceWorker' in navigator && self === top && location.protocol.startsWith('http'))
   navigator.serviceWorker.register('sw.js').catch(() => {});

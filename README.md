@@ -14,7 +14,16 @@ npm run pages         # rebuild /offices, /godowns, /shops and the sitemap after
 npm run format       # tidy the code
 ```
 
-There is no build step. What is in `public/` is what goes live. Every push to `main` deploys.
+`npm run pages` also joins the front site's scripts and styles into `public/a/`. Run it after every change, then commit. What is in `public/` is what goes live. Every push to `main` deploys.
+
+## Real spaces
+
+The team signs in at `/manage` and adds spaces with photos. While none is live, the site shows the samples and says so.
+
+- Data is in Supabase (organisation Vora, project `halisi-spaces`, Frankfurt), reached through `/db` (see `vercel.json`).
+- Who may sign in: a user made by hand in Supabase, whose email is also in the table `private.staff`. There is no sign-up page.
+- The database itself decides who sees and changes what. Its set-up is in `database/`.
+- Test it: `node tests/fake_db.mjs`, then `DB=http://localhost:3099 PORT=3022 npm start`, then `python3 tests/manage_test.py`.
 
 ## Where things are
 
@@ -34,9 +43,9 @@ There is no build step. What is in `public/` is what goes live. Every push to `m
 
 ## Before real customers
 
-- [ ] Replace the sample listings in `store.js` and the stock photos in `public/img/`
+- [ ] Add the first real space at `/manage`. The samples go away by themselves
 - [ ] Remove the `noindex` line in `public/index.html`, then `npm run pages`, so Google can list the site
-- [ ] Add a database and logins. Today data stays in each visitor's browser and requests travel by WhatsApp. The owner portal and team page are open demos.
+- [ ] Requests still travel by WhatsApp. The owner, admin and team portals are open demos with sample data
 - [ ] Privacy policy, and registration with the Data Commissioner
 
 ## Credits

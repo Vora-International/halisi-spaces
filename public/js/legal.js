@@ -1,6 +1,6 @@
 // Privacy, terms and cookies. Plain words, true to what the site does today.
 // A draft: an advocate must read these before real customers do. See README.
-import { reset, state } from './store.js';
+import { reset, samples, setReal, state } from './store.js';
 import { $, esc, toast, wa } from './ui.js';
 import { WHATSAPP } from './config.js';
 const DATE = '29 December 2026',
@@ -38,9 +38,11 @@ const local = (k) => {
     });
 const wipeAll = async () => {
   reset();
+  setReal([]);
   try {
     sessionStorage.clear();
     localStorage.removeItem('halisi.team.me');
+    localStorage.removeItem('halisi.staff');
   } catch {}
   if ('indexedDB' in window) await gone('halisi.files');
   if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
@@ -68,6 +70,15 @@ async function held() {
     ],
     ['files', 'Papers you added in a portal', db ? 'On this device' : '', 'Kept until you delete it'],
     [
+      'spaces',
+      'The list of spaces, so it shows at once',
+      local('halisi.real') ? size(local('halisi.real').length) : '',
+      'Renewed on each visit',
+    ],
+    ...(local('halisi.staff')
+      ? [['staff', 'Your sign-in, for the Halisi team', 'On this device', 'Kept until you sign out']]
+      : []),
+    [
       'copy',
       'A copy of the site, so it opens with no internet',
       c.length ? 'On this device' : '',
@@ -77,6 +88,8 @@ async function held() {
 }
 const drop = {
   main: () => reset(),
+  spaces: () => setReal([]),
+  staff: () => localStorage.removeItem('halisi.staff'),
   drafts: () => drafts().forEach((k) => sessionStorage.removeItem(k)),
   files: () => gone('halisi.files'),
   copy: async () => {
@@ -124,7 +137,7 @@ export function cookies(v) {
     if (!b) return;
     await (b.id ? wipeAll() : drop[b.dataset.drop]());
     await draw();
-    toast(b.id ? 'Deleted. The samples are back.' : 'Deleted.');
+    toast(b.id ? 'Everything is deleted.' : 'Deleted.');
   };
 }
 export function privacy(v) {
@@ -140,7 +153,7 @@ export function privacy(v) {
         ul(
           '<b>To see a space:</b> your name, phone, company if you have one, and what you need.',
           '<b>To list a space:</b> your name and phone, the details and photos of the space, and later the papers that show you may let it.',
-          '<b>By itself:</b> the company that hosts this site may log your internet address and browser for a while, to keep it safe and running.',
+          '<b>By itself:</b> the companies that host this site and its list of spaces, Vercel and Supabase, may log your internet address and browser for a while, to keep it safe and running.',
         ),
       ],
       [
@@ -155,7 +168,7 @@ export function privacy(v) {
       [
         'Who sees them',
         p(
-          'Our own team. When you ask for a viewing, the owner learns who is coming. When you list a space, your phone, ID and title never show on the site. We may also show them to an advocate or an authority where the law requires it.',
+          'Our own team. When you ask for a viewing, the owner learns who is coming. When you list a space, your phone, ID and title never show on the site. We keep the owner’s name and phone in our own database, run for us by Supabase in Germany, and only our team can open it. We may also show them to an advocate or an authority where the law requires it.',
         ),
       ],
       [
@@ -188,7 +201,7 @@ export function privacy(v) {
   );
   $('#wipe').onclick = async () => {
     await wipeAll();
-    toast('Deleted. The samples are back.');
+    toast('Everything is deleted.');
   };
 }
 export function terms(v) {
@@ -204,12 +217,23 @@ export function terms(v) {
           'We show offices, godowns and shops to let, arrange viewings and help both sides reach an agreement. The lease is between you and the owner.',
         ),
       ],
-      [
-        'The spaces shown now',
-        p(
-          '<b>They are samples.</b> The photos are stock photos. No space on the site today can be rented, and nothing here is an offer.',
-        ),
-      ],
+      ...(samples()
+        ? [
+            [
+              'The spaces shown now',
+              p(
+                '<b>They are samples.</b> The photos are stock photos. No space on the site today can be rented, and nothing here is an offer.',
+              ),
+            ],
+          ]
+        : [
+            [
+              'What a listing is',
+              p(
+                'A listing invites you to come and see a space. It is not an offer you can accept. The rent and the terms are fixed only when both sides sign.',
+              ),
+            ],
+          ]),
       [
         'What our checks mean',
         p(

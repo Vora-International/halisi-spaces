@@ -284,9 +284,25 @@ addEventListener('storage', (e) => {
     } catch {}
   }
 });
-export const prop = (id) => S.props.find((p) => p.id === id);
+// Real spaces come from the database. While there are none, the site shows the samples and says so.
+const REAL = 'halisi.real';
+let real = [];
+try {
+  real = JSON.parse(localStorage.getItem(REAL)) || [];
+} catch {}
+export const samples = () => !real.length;
+export const setReal = (l) => {
+  const now = JSON.stringify(l);
+  if (now === JSON.stringify(real)) return false;
+  real = l;
+  try {
+    l.length ? localStorage.setItem(REAL, now) : localStorage.removeItem(REAL);
+  } catch {}
+  return true;
+};
+export const prop = (id) => (real.length ? real : S.props).find((p) => p.id === id);
 export const fresh = (p) => p.stage === 'live' && !p.off && daysSince(p.checks.visit) <= 90;
-export const liveProps = () => S.props.filter(fresh);
+export const liveProps = () => (real.length ? real : S.props).filter(fresh);
 export const isSaved = (id) => S.saved.includes(id);
 export const toggleSave = (id) =>
   change((s) => {

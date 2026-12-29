@@ -55,5 +55,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/db/:path*",
+      "destination": "https://evzlzkhvandlfdlpkbmq.supabase.co/:path*"
+    }
   ]
 }

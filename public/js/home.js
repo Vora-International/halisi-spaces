@@ -221,7 +221,14 @@ export function motion(home) {
   const town = () => {
     const first = prop('HS-0142');
     if (first) $('.s1 .seen').textContent = chip(first).replace(/<[^>]*>/g, '');
-    stop = [...new Map(liveProps().map((p) => [p.area, p])).values()];
+    stop = [
+      ...new Map(
+        liveProps()
+          .filter((p) => AREAS[p.area]) // the picture is of Nairobi only
+          .map((p) => [p.area, p]),
+      ).values(),
+    ];
+    pick.hidden = !stop.length;
     land.innerHTML =
       MAP +
       stop

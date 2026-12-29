@@ -10,12 +10,16 @@ const ALT = {
   shop: 'White shop interior with full-height street windows',
   bays: 'Row of loading bays on a white godown',
 };
+// real photos have a small one beside them: a.webp and a-m.webp
+const small = (k) => k.replace(/(\.\w+)$/, '-m$1');
 export const pic = (k, sizes = '100vw', eager) =>
   !k
     ? ''
     : k.startsWith('data:')
       ? `<img src="${esc(k)}" alt="Photo from the site visit">`
-      : `<img src="img/${esc(k)}.webp" srcset="img/${esc(k)}-m.webp 720w, img/${esc(k)}.webp 1300w" sizes="${sizes}" alt="${ALT[k] || ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+      : k.startsWith('/')
+        ? `<img src="${esc(k)}" srcset="${esc(small(k))} 720w, ${esc(k)} 1600w" sizes="${sizes}" alt="Photo of the space" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+        : `<img src="img/${esc(k)}.webp" srcset="img/${esc(k)}-m.webp 720w, img/${esc(k)}.webp 1300w" sizes="${sizes}" alt="${ALT[k] || ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 export const none = `<div style="display:grid;place-items:center;height:100%;padding:20px;text-align:center" class="mute">Photos come after<br>our site visit</div>`;
 export const title = (p) => `${p.type}, ${p.area}`;
 export const freeText = (p) =>

@@ -10,6 +10,7 @@ export function build(
   home,
   { start, title, name = title, text, url, image, view = '', read = '', rows = '', data = [], hide },
 ) {
+  home = home.replace(/<!--qdata-->.*?<!--\/qdata-->\n?/s, ''); // the questions on the front page belong to it alone
   const set = (re, v) => (s = swap(s, re, (_, a) => a + esc(v)));
   let s = swap(home, /<html lang="en-KE">/, `<html lang="en-KE" data-start="${start}">`);
   s = swap(s, /<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`);

@@ -5,6 +5,7 @@ import { build, esc } from '../api/_page.js';
 import '../api/_browser.js';
 import { LOST } from '../public/js/pages.js';
 import { SITE } from './site.mjs';
+import { EMAIL, WHATSAPP } from '../public/js/config.js';
 import { GUIDE, TYPES } from '../public/js/answers.js';
 const dir = new URL('../public/', import.meta.url),
   file = new URL('index.html', dir);
@@ -43,6 +44,23 @@ const qa = (l, open, n = 'qa' + ++group) =>
       { '@type': 'ListItem', position: 2, name, item: `${SITE}/${path}` },
     ],
   });
+// the front page answers the first questions itself
+const FIRST = [
+  ...GUIDE[0][1].filter(([q]) => !/look for a space for me/.test(q)),
+  GUIDE[1][1].find(([q]) => /owner is real/.test(q)),
+];
+home = home
+  .replace(
+    /<!--faq-->.*?<!--\/faq-->/s,
+    () =>
+      `<!--faq-->${part('Good to know', FIRST, { more: '<a class="btn q" href="/guide">All questions</a>', open: true, text: 'Short answers to what people ask us first.' })}<!--/faq-->`,
+  )
+  .replace(
+    /<!--qdata-->.*?<!--\/qdata-->/s,
+    () =>
+      `<!--qdata--><script type="application/ld+json">${JSON.stringify(faq(FIRST)).replaceAll('<', '\\u003c')}</script><!--/qdata-->`,
+  );
+writeFileSync(file, home);
 const PAGES = [
   ...[
     [
@@ -144,5 +162,16 @@ for (const { path, name, text, start = path, view, read, data = [], hide } of PA
       data: [crumb(name, path), ...data],
     }),
   );
+// a short guide to the site for AI assistants that look for one
+writeFileSync(
+  new URL('llms.txt', dir),
+  `# Halisi Spaces\n\n> ${GUIDE[0][1][0][1]}\n\nContact: ${EMAIL}, +${WHATSAPP}. Until the first real space is live, the spaces shown are samples and are marked as samples.\n\n## Pages\n\n${PAGES.filter(
+    (p) => !p.hide,
+  )
+    .map((p) => `- [${p.name}](${SITE}/${p.path}): ${p.text}`)
+    .join('\n')}\n\n## Questions\n\n${GUIDE.flatMap((g) => g[1])
+    .map(([q, a]) => `### ${q}\n\n${a}`)
+    .join('\n\n')}\n`,
+);
 writeFileSync(new URL('robots.txt', dir), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(PAGES.length + 1 + ' pages and robots.txt written for ' + SITE);

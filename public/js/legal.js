@@ -2,10 +2,10 @@
 // A draft: an advocate must read these before real customers do. See README.
 import { reset, samples, setReal, state } from './store.js';
 import { $, esc, toast, wa } from './ui.js';
-import { WHATSAPP } from './config.js';
+import { EMAIL, WHATSAPP } from './config.js';
 const DATE = '29 December 2026',
   tel = `0${WHATSAPP.slice(3, 6)} ${WHATSAPP.slice(6, 9)} ${WHATSAPP.slice(9)}`,
-  talk = `<a href="${wa('Hello Halisi, I have a question about my data.')}" target="_blank" rel="noopener">WhatsApp</a> or call <a href="tel:+${WHATSAPP}">${tel}</a>`,
+  talk = `<a href="${wa('Hello Halisi, I have a question about my data.')}" target="_blank" rel="noopener">WhatsApp</a>, by email at <a href="mailto:${EMAIL}">${EMAIL}</a> or by phone on <a href="tel:+${WHATSAPP}">${tel}</a>`,
   ALL = [
     ['privacy', 'Privacy'],
     ['terms', 'Terms'],

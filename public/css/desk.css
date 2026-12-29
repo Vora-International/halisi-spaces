@@ -855,3 +855,120 @@ a.row {
   object-fit: cover;
   opacity: 0.8;
 }
+
+/* every space: the cards, and where they stand */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 22px;
+}
+.kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+.kinds small {
+  color: var(--mute);
+  font-size: 14px;
+}
+.kinds [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.kinds [aria-pressed='true'] small {
+  color: var(--bloom);
+}
+.spw {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.spg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.spg .bt {
+  height: 168px;
+}
+.spw .mapc {
+  height: min(72svh, 720px);
+}
+.spw .mapin {
+  width: max(150%, 96svh);
+}
+.st.ex {
+  background: var(--bloom);
+  color: var(--ink);
+}
+.exn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 20px;
+  padding: 18px 22px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #f0ecff, #ded7fb);
+}
+.exn span {
+  max-width: 62ch;
+}
+@media (max-width: 1080px) {
+  .spw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spw .mapc {
+    position: relative;
+    top: 0;
+    order: -1;
+    height: 46svh;
+    min-height: 340px;
+  }
+}
+/* seven tabs on a narrow phone: the open one is white, its name is the title of the page */
+@media (max-width: 480px) {
+  #ohead nav:has(a:nth-child(7)) {
+    padding: 5px;
+    gap: 0;
+  }
+  #ohead nav:has(a:nth-child(7)) a {
+    justify-content: center;
+    width: clamp(41px, 13vw, 50px);
+    padding: 0;
+  }
+  #ohead nav:has(a:nth-child(7)) [aria-current] span {
+    max-width: 0;
+    margin: 0;
+  }
+}
+.spg .bf {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.spg .bf > span {
+  flex: none;
+  white-space: nowrap;
+}
+@media (min-width: 541px) {
+  .spg .bc {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-content: start;
+    padding: 8px 8px 14px;
+  }
+  .spg .bc .bt {
+    grid-row: auto;
+    height: 168px;
+  }
+}

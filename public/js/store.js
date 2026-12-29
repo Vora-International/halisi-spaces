@@ -247,6 +247,8 @@ const seed = () => ({
   seq: 166,
 });
 let S;
+// the made-up spaces the site shows until the first real one is live
+export const examples = () => seed().props.filter((p) => p.stage === 'live' && fresh(p));
 const subs = new Set();
 try {
   S = JSON.parse(localStorage.getItem(KEY));

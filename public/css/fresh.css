@@ -1647,11 +1647,14 @@
     padding: 0 36px 28px 0;
   }
 }
+#know {
+  padding-block: clamp(20px, 3vw, 50px) clamp(70px, 8vw, 130px);
+}
 /* a space that is not free now */
 .gone {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(24px, 5vw, 90px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(24px, 4vw, 70px);
   align-items: center;
 }
 .gone h1 {
@@ -1671,7 +1674,7 @@
   gap: 10px;
 }
 .gone .sh {
-  aspect-ratio: 1120 / 1010;
+  aspect-ratio: 1280 / 1050;
 }
 @media (max-width: 820px) {
   .gone {
@@ -1679,7 +1682,7 @@
   }
   .gone .sh {
     order: -1;
-    width: min(82%, 380px);
+    width: 100%;
   }
 }
 .lost .pen,
@@ -1700,10 +1703,10 @@
   gap: clamp(10px, 2vw, 26px);
 }
 .lost .sh {
-  width: min(100%, calc((100svh - 300px) * 2.224));
+  width: min(100%, calc((100svh - 335px) * 1.855));
   min-width: min(100%, 700px);
   margin-inline: auto;
-  aspect-ratio: 1718 / 772.5;
+  aspect-ratio: 2040 / 1100;
 }
 .l-tx {
   display: flex;
@@ -1725,4 +1728,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* the narrowest phones: the two footer buttons keep air round their words */
+@media (max-width: 350px) {
+  #foot .btn {
+    padding-inline: 10px;
+    font-size: 15px;
+  }
 }

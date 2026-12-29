@@ -19,6 +19,7 @@ import {
   STAFF,
   uid,
   isLive,
+  examples,
 } from './store.js';
 import { $, $$, esc, toast, wa, phoneOk } from './ui.js';
 import { pic, title } from './card.js';
@@ -126,21 +127,38 @@ const card = (p) =>
           ? staffName(p.staff) || 'Nobody yet'
           : 'Ready to check'
   }</span>${p.stage === 'visit' ? face1(p.staff) : ''}</span></button>`;
-let lane = 'docs';
+let lane = 'docs',
+  sort = '';
+// Until the first real space is in, the admin sees the examples that visitors see. They are only shown here, never
+// written to the database, so nothing has to be deleted later
+const HIDE = 'halisi.noexamples';
+let hidden = false;
+try {
+  hidden = !!localStorage.getItem(HIDE);
+} catch {}
+const EX = examples(),
+  shown_ = () => (isLive() && !state().props.some((p) => p.stage === 'live') && !hidden ? EX : []),
+  isEx = (p) => EX.includes(p),
+  // where every space stands. Spaces in the same area stand side by side
+  mapOf = (list) => {
+    const seen = {};
+    return `<div class="mapin">${MAP}${list
+      .filter((p) => AREAS[p.area])
+      .map((p) => {
+        const k = (seen[p.area] = (seen[p.area] || 0) + 1),
+          [x, y] = spot(AREAS[p.area]);
+        return `<button class="mp ${p.stage === 'live' && fresh(p) ? 'live' : p.stage}" data-${isEx(p) ? 'ex' : 'sp'}="${p.id}" style="left:${x}%;top:${y}%;--k:${k - 1}" aria-label="${esc(title(p))}, ${isEx(p) ? 'example' : p.stage === 'live' ? 'live' : 'being checked'}">${face(p)}</button>`;
+      })
+      .join('')}</div>${CREDIT}`;
+  },
+  WHERE = { docs: 'Papers', search: 'Land search', visit: 'Visit', live: 'Live', failed: 'Did not pass' },
+  tile = (p) =>
+    `<button class="bc" data-${isEx(p) ? 'ex' : 'sp'}="${p.id}">${p.photos[0] ? `<span class="bt">${pic(p.photos[0], '320px')}</span>` : '<span class="bt"><img class="pl" src="/img/sheet/plan.svg" alt=""></span>'}<span class="bi"><b>${esc(title(p))}</b><span>${p.size.toLocaleString('en-KE')} sq ft, ${ksh(p.rent + p.service)} a month</span></span><span class="bf"><span>${p.id}</span><i class="st ${isEx(p) ? 'ex' : p.stage === 'live' ? (p.off ? 'no' : 'yes') : 'new'}">${isEx(p) ? 'Example' : p.off ? 'Off the site' : WHERE[p.stage]}</i></span></button>`;
 const V = {
   now() {
     const s = state(),
-      t = todo(),
-      seen = {};
-    return `<div class="nowg"><section class="mapc" aria-label="Every space on the map"><div class="mapin">${MAP}${s.props
-      .filter((p) => AREAS[p.area])
-      .map((p) => {
-        // spaces in the same area stand side by side
-        const k = (seen[p.area] = (seen[p.area] || 0) + 1),
-          [x, y] = spot(AREAS[p.area]);
-        return `<button class="mp ${p.stage === 'live' && fresh(p) ? 'live' : p.stage}" data-sp="${p.id}" style="left:${x}%;top:${y}%;--k:${k - 1}" aria-label="${what(p.id)}, ${p.stage === 'live' ? 'live' : 'being checked'}">${face(p)}</button>`;
-      })
-      .join('')}</div>${CREDIT}<dl class="glassc">${[
+      t = todo();
+    return `<div class="nowg"><section class="mapc" aria-label="Every space on the map">${mapOf(s.props.concat(shown_()))}<dl class="glassc">${[
       [COLS[3][2]().length, 'live'],
       [s.props.filter((p) => ['docs', 'search', 'visit'].includes(p.stage)).length, 'being checked'],
       [waiting().length, 'to answer'],
@@ -149,6 +167,25 @@ const V = {
       .map(([n, t]) => `<div><dd>${n}</dd><dt>${t}</dt></div>`)
       .join('')}</dl></section>
 <aside><h2>For you${t.length ? `<small>${t.length}</small>` : ''}</h2>${t.length ? `<div class="card-l">${t.join('')}</div>` : nothing('Nothing waits for you.')}<h2>Happening now</h2><ol class="feed card-l">${feed() || '<li>Quiet so far.</li>'}</ol></aside></div>`;
+  },
+  spaces() {
+    const mine = state().props,
+      all = mine.concat(shown_()),
+      l = all.filter((p) => !sort || p.type === sort),
+      ex = all.some(isEx);
+    return `<div class="ohd"><h1>Spaces</h1><a class="round" href="/manage" aria-label="Add a space">${I(A.plus)}</a></div>${ex ? `<p class="exn"><span><b>These are examples.</b> Visitors see the same ones. They leave the site and this page by themselves when your first real space is live.</span><button class="link" data-hide="1">Hide them here</button></p>` : ''}<div class="kinds" role="group" aria-label="Kind">${[
+      ['', 'All'],
+      ['Office', 'Offices'],
+      ['Godown', 'Godowns'],
+      ['Shop', 'Shops'],
+    ]
+      .map(
+        ([k, n]) =>
+          `<button data-kind="${k}" aria-pressed="${k === sort}">${n}<small>${all.filter((p) => !k || p.type === k).length || ''}</small></button>`,
+      )
+      .join(
+        '',
+      )}</div>${l.length ? `<div class="spw"><div class="spg">${l.map(tile).join('')}</div><section class="mapc" aria-label="Where they are">${mapOf(l)}</section></div>` : `${nothing(sort ? 'None of this kind yet.' : 'No spaces yet.')}<p style="margin-top:18px"><a class="btn" href="/manage">Add a space</a>${hidden && !mine.length ? ' <button class="link" data-hide="">Show the examples</button>' : ''}</p>`}`;
   },
   checks() {
     const bad = col('failed');
@@ -214,6 +251,33 @@ const assign = (d, x, id, t) => {
   toast(`${staffName(k)} has it.`);
 };
 const OPEN = {
+  hide(on) {
+    hidden = !!on;
+    try {
+      on ? localStorage.setItem(HIDE, 1) : localStorage.removeItem(HIDE);
+    } catch {}
+    show(true);
+  },
+  kind(k) {
+    sort = k;
+    show(true);
+    $(`[data-kind="${k}"]`).focus({ preventScroll: true });
+  },
+  ex(id) {
+    const p = EX.find((x) => x.id === id);
+    P.sheet(
+      `<div class="s-im">${pic(p.photos[0], '600px')}</div><h2 id="dh">${esc(title(p))}</h2><p class="lead">An example, with a stock photo. Nobody can rent it.</p>${line(
+        [
+          ['Where', esc(p.area)],
+          ['Size', p.size.toLocaleString('en-KE') + ' sq ft'],
+          ['Rent a month', ksh(p.rent)],
+          ['Service charge', ksh(p.service)],
+          ['Power', p.power],
+          ['Number', p.id],
+        ],
+      )}<div class="acts"><a class="btn" href="/${p.id}">See it as a visitor does</a><a class="btn q" href="/manage">Add a real space</a></div>`,
+    );
+  },
   sp(id) {
     const p = prop(id),
       k = p.stage === 'live' && !p.off && !fresh(p) ? 'visit' : p.stage,
@@ -241,7 +305,7 @@ const OPEN = {
           ['Number', p.id],
           ...(isLive() ? [['Owner', esc(p.who || 'Nobody yet')]] : []),
         ],
-      )}${isLive() ? `<p class="two-l">${p.call ? `<a class="link" href="tel:${esc(p.call.replace(/[^\d+]/g, ''))}">Call the owner</a>` : ''}<button class="link" data-act="own" data-stay>${p.owner ? 'Change the owner' : 'Set the owner'}</button><a class="link" href="/manage#${p.id}">Edit details and photos</a></p><div id="own" class="fields" hidden></div>` : ''}${p.note && k !== 'failed' ? `<p class="lead">${esc(p.note)}</p>` : ''}${body()}`,
+      )}${isLive() ? `<p class="two-l">${p.call ? `<a class="link" href="tel:${esc(p.call.replace(/[^\d+]/g, ''))}">Call the owner</a>` : ''}<button class="link" data-act="own" data-stay>${p.owner ? 'Change the owner' : 'Set the owner'}</button><a class="link" href="/manage?space=${p.id}">Edit details and photos</a></p><div id="own" class="fields" hidden></div>` : ''}${p.note && k !== 'failed' ? `<p class="lead">${esc(p.note)}</p>` : ''}${body()}`,
       {
         pass(b, d) {
           if (k === 'docs' && $$('.check input', d).some((c) => !c.checked)) {
@@ -677,6 +741,7 @@ const show = P.portal({
   name: 'Admin',
   tabs: {
     now: ['Now', A.pin, V.now],
+    spaces: ['Spaces', A.build, V.spaces],
     checks: ['Checks', A.list, V.checks],
     viewings: ['Viewings', A.day, V.viewings],
     papers: ['Papers', A.paper, V.papers],

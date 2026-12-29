@@ -17,8 +17,8 @@ const DESK = {
     ],
   },
   word: { ms: 1700, pen: 14, rest: [67.4, 17.5], lie: [] },
-  lost: { ms: 2200, pen: 14, rest: [53.4, 44], lie: [] },
-  sign: { ms: 1900, pen: 15, rest: [88, 20], lie: [] },
+  lost: { ms: 3200, pen: 11, rest: [55.6, 47], lie: [] },
+  sign: { ms: 2600, pen: 14, rest: [80.5, 16], lie: [] },
   hero: { ms: 950, pen: 17, rest: [62.6, 13.6], lie: [] },
   sun: { ms: 2400, pen: 40, rest: [84, 82], lie: [], compass: [280, 260] },
 };

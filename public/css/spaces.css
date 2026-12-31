@@ -1290,3 +1290,30 @@
   gap: 14px;
   max-width: 34ch;
 }
+
+/* examples, until the first real space is live */
+.chip.ex {
+  background: var(--ink);
+  color: #fff;
+}
+.chip.ex::before {
+  background: #fff;
+}
+.egbar {
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 17px;
+}
+#now-eg {
+  margin-bottom: 26px;
+  max-width: none;
+}
+#now-eg[hidden] {
+  display: none;
+}
+.report.eg .rows b {
+  white-space: normal;
+  text-align: right;
+}

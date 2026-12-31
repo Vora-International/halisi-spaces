@@ -27,9 +27,12 @@ export async function page(id, home, db = DB) {
       }),
     };
   const n = (v) => v.toLocaleString('en-KE'),
-    name = `${p.type} to let, ${p.area}`,
+    eg = samples(),
+    name = eg ? `Example: ${p.type}, ${p.area}` : `${p.type} to let, ${p.area}`,
     all = p.rent + p.service,
-    text = `${n(p.size)} sq ft, KSh ${n(all)} a month, all in. Visited and checked by Halisi.`,
+    text = eg
+      ? 'An example of a listing on Halisi Spaces. This space is not real and cannot be rented.'
+      : `${n(p.size)} sq ft, KSh ${n(all)} a month, all in. Visited and checked by Halisi.`,
     image = p.photos[0] && SITE + (p.photos[0].startsWith('/') ? p.photos[0] : `/img/${p.photos[0]}.webp`);
   return {
     status: 200,
@@ -45,8 +48,8 @@ export async function page(id, home, db = DB) {
         .replace('<form ', '<form method="dialog" ')
         .replace('<button class="btn">Request', '<button type="button" class="btn">Request'),
       rows: note(l),
-      hide: samples(), // an example must not be found in Google
-      data: samples()
+      hide: eg, // an example must not be found in Google
+      data: eg
         ? []
         : [
             {

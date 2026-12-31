@@ -1,6 +1,6 @@
 // Front page motion. Everything follows the scroll position, runs backwards too, and rests when you rest.
 import { $, $$, esc, calm } from './ui.js';
-import { AREAS, liveProps, ksh, prop } from './store.js';
+import { samples, AREAS, liveProps, ksh, prop } from './store.js';
 import { spot, MAP, face } from './map.js';
 import { house } from './house.js';
 import { pic, title, chip, all } from './card.js';
@@ -231,7 +231,7 @@ export function motion(home) {
         .map((p, i) => {
           const [x, y] = spot(AREAS[p.area]),
             c = all(p);
-          return `<button type="button" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="${esc(title(p))}, ${ksh(c)} a month">${face(p)}<b>${p.type}</b></button>`;
+          return `<button type="button" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="${esc(title(p))}, ${ksh(c)} a month${samples() ? ', example' : ''}">${face(p)}<b>${p.type}</b></button>`;
         })
         .join('');
     visit(0);

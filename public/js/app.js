@@ -298,6 +298,7 @@ document.addEventListener('click', (e) => {
 // home
 function feat() {
   $('#now-h').textContent = samples() ? 'What a listing looks like' : 'Ready for you to visit';
+  $('#now-eg').hidden = !samples();
   $('#feat').innerHTML =
     liveProps()
       .slice(0, 8)
